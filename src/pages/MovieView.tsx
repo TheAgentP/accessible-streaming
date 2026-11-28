@@ -94,6 +94,7 @@ function SearchBar({ query, onSearch }: { query: string; onSearch: (q: string) =
 }
 
 function ResultBrowser({ summary, results }: { summary: string; results: Movie[] }) {
+    const navigate = useNavigate();
     const descRef = useRef<HTMLDivElement>(null);
     const tts = useSpeech();
     const [index, setIndex] = useState(0);
@@ -175,7 +176,7 @@ function ResultBrowser({ summary, results }: { summary: string; results: Movie[]
                         PREVIOUS
                     </button>
                 )}
-                <button type="button" className="btn btn--light" onClick={() => console.log("Watch:", movie.id)}>
+                <button type="button" className="btn btn--light" onClick={() => navigate(`/watch/${movie.id}`)}>
                     WATCH
                 </button>
                 {several && (

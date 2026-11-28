@@ -232,3 +232,76 @@
     border-radius: 1.5rem;
     background: var(--dark);
 }
+
+/* ---------- Reset confirmation view ---------- */
+.a11y-confirm {
+    background: var(--light);
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 3.5rem 3rem 3rem;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.a11y-confirm__text {
+    font-size: calc(3rem * var(--font-scale, 1));
+    line-height: 1.35;
+    font-family: var(--display);
+    color: var(--dark);
+    margin: 0 0 3.5rem 0;
+    max-width: 65rem;
+}
+
+.a11y-confirm__text strong {
+    font-weight: 700;
+}
+
+.a11y-confirm__actions {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 2.4rem;
+    width: 100%;
+}
+
+.a11y-confirm__btn {
+    height: 7.2rem;
+    min-width: 24rem;
+    font-size: 3.6rem;
+    font-family: var(--display);
+    line-height: 1;
+    padding: 0 2rem;
+    border-radius: 0.3rem;
+    cursor: pointer;
+    border: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.a11y-confirm__btn--back {
+    background: rgba(220, 228, 236, 0.85);
+    color: var(--dark);
+}
+
+.a11y-confirm__btn--back:hover {
+    background: rgba(200, 212, 224, 0.95);
+    box-shadow:
+        0 0 0 0.25rem var(--dark),
+        0 0 0 0.5rem #fff;
+}
+
+.a11y-confirm__btn--reset {
+    background: var(--dark);
+    color: var(--light);
+}
+
+.a11y-confirm__btn--reset:hover {
+    background: var(--dark-2);
+    box-shadow:
+        0 0 0 0.25rem #fff,
+        0 0 0 0.5rem var(--dark);
+}
