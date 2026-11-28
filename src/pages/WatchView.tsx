@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { MOVIES, type Movie } from "../constants";
 import { PlayIcon, PauseIcon } from "../components/Icons";
+import AccessibilityModal from "../components/AccessibilityModal";
 import "./WatchView.css";
 
 /*
@@ -203,8 +204,9 @@ export default function WatchView() {
                         <button
                             type="button"
                             className="watch-view__btn watch-view__btn--help"
-                            onClick={() => setHelpOpen((h) => !h)}
-                            aria-label="Help"
+                            aria-haspopup="dialog"
+                            onClick={() => setHelpOpen(true)}
+                            aria-label="Help and Accessibility Settings"
                         >
                             HELP
                         </button>
@@ -274,28 +276,8 @@ export default function WatchView() {
                     </div>
                 )}
 
-                {/* Help Dialog */}
-                {helpOpen && (
-                    <div className="watch-view__modal" role="dialog" aria-label="Help">
-                        <h2 className="watch-view__modal-title">HELP</h2>
-                        <p className="watch-view__modal-text">
-                            • Click <strong>Play / Pause</strong> or the progress bar to control playback.
-                        </p>
-                        <p className="watch-view__modal-text">
-                            • Use <strong>BACK 15 SECONDS</strong> or <strong>FORWARD 15 SECONDS</strong> to jump in the video.
-                        </p>
-                        <p className="watch-view__modal-text">
-                            • Use the <strong>A^</strong> and <strong>Aˇ</strong> buttons to adjust subtitle text size.
-                        </p>
-                        <button
-                            type="button"
-                            className="watch-view__btn watch-view__modal-close"
-                            onClick={() => setHelpOpen(false)}
-                        >
-                            CLOSE
-                        </button>
-                    </div>
-                )}
+                {/* Accessibility Settings Modal triggered by HELP */}
+                <AccessibilityModal open={helpOpen} onClose={() => setHelpOpen(false)} />
             </div>
         </div>
     );
