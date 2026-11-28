@@ -3,6 +3,13 @@ import { useNavigate, useParams } from "react-router-dom";
 import { MOVIES, type Movie } from "../constants";
 import { PlayIcon, PauseIcon } from "../components/Icons";
 import AccessibilityModal from "../components/AccessibilityModal";
+import SubtitleSettingsModal, {
+    type SubtitleSettingsState,
+    SUBTITLE_COLOR_VALUES,
+    SUBTITLE_FONT_VALUES,
+    CC_BACKGROUND_VALUES,
+    type Language,
+} from "../components/SubtitleSettingsModal";
 import "./WatchView.css";
 
 /*
@@ -11,23 +18,95 @@ import "./WatchView.css";
  * Implements the exact design from the mockup:
  *   • Top-left: BACK button
  *   • Top-right: NEXT EPISODE button
- *   • Center: Underlined subtitle sentence in a light box + [A^] and [Aˇ] size buttons
+ *   • Center: Underlined subtitle sentence in a box + [A^] and [Aˇ] size buttons
  *   • Player row: Rounded pill Play/Pause button + custom scrubber with rectangular thumb
- *   • Bottom row: HELP (under play button), BACK 15 SECONDS, FORWARD 15 SECONDS, SUBTITLE SETTINGS
+ *   • Bottom row: HELP (opens accessibility options), BACK 15 SECONDS, FORWARD 15 SECONDS, SUBTITLE SETTINGS
  */
 
 const DURATION = 120;
 const SKIP = 15;
 
-const SUBTITLE_LINES: { start: number; end: number; text: string }[] = [
-    { start: 0, end: 12, text: "This a subtitle sentence" },
-    { start: 12, end: 24, text: "Welcome to the accessible movie player" },
-    { start: 24, end: 38, text: "Enjoy the show with fully adjustable controls" },
-    { start: 38, end: 52, text: "You can increase or decrease subtitle size anytime" },
-    { start: 52, end: 68, text: "Use the skip buttons to jump fifteen seconds" },
-    { start: 68, end: 84, text: "Press HELP if you need assistance at any point" },
-    { start: 84, end: 100, text: "Toggle subtitle visibility in settings" },
-    { start: 100, end: 120, text: "Thank you for watching" },
+const SUBTITLE_LINES: { start: number; end: number; text: Record<Language, string> }[] = [
+    {
+        start: 0,
+        end: 12,
+        text: {
+            ENGLISH: "This a subtitle sentence",
+            SPANISH: "Esta es una frase de subtítulo",
+            FRENCH: "Ceci est une phrase de sous-titre",
+            GERMAN: "Dies ist ein Untertitelsatz",
+        },
+    },
+    {
+        start: 12,
+        end: 24,
+        text: {
+            ENGLISH: "Welcome to the accessible movie player",
+            SPANISH: "Bienvenido al reproductor accesible",
+            FRENCH: "Bienvenue sur le lecteur accessible",
+            GERMAN: "Willkommen beim barrierefreien Player",
+        },
+    },
+    {
+        start: 24,
+        end: 38,
+        text: {
+            ENGLISH: "Enjoy the show with fully adjustable controls",
+            SPANISH: "Disfruta del espectáculo con controles ajustables",
+            FRENCH: "Profitez du spectacle avec des commandes réglables",
+            GERMAN: "Genießen Sie die Show mit anpassbaren Bedienelementen",
+        },
+    },
+    {
+        start: 38,
+        end: 52,
+        text: {
+            ENGLISH: "You can increase or decrease subtitle size anytime",
+            SPANISH: "Puedes cambiar el tamaño del subtítulo en cualquier momento",
+            FRENCH: "Vous pouvez modifier la taille des sous-titres à tout moment",
+            GERMAN: "Sie können die Untertitelgröße jederzeit anpassen",
+        },
+    },
+    {
+        start: 52,
+        end: 68,
+        text: {
+            ENGLISH: "Use the skip buttons to jump fifteen seconds",
+            SPANISH: "Usa los botones para saltar quince segundos",
+            FRENCH: "Utilisez les boutons pour sauter quinze secondes",
+            GERMAN: "Verwenden Sie die Tasten, um 15 Sekunden zu springen",
+        },
+    },
+    {
+        start: 68,
+        end: 84,
+        text: {
+            ENGLISH: "Press HELP if you need assistance at any point",
+            SPANISH: "Presiona AYUDA si necesitas asistencia",
+            FRENCH: "Appuyez sur AIDE si vous avez besoin d'aide",
+            GERMAN: "Drücken Sie HILFE, wenn Sie Unterstützung benötigen",
+        },
+    },
+    {
+        start: 84,
+        end: 100,
+        text: {
+            ENGLISH: "Toggle subtitle options in settings",
+            SPANISH: "Cambia las opciones de subtítulos en ajustes",
+            FRENCH: "Modifiez les options de sous-titres dans les paramètres",
+            GERMAN: "Untertiteloptionen in den Einstellungen anpassen",
+        },
+    },
+    {
+        start: 100,
+        end: 120,
+        text: {
+            ENGLISH: "Thank you for watching",
+            SPANISH: "Gracias por ver",
+            FRENCH: "Merci d'avoir regardé",
+            GERMAN: "Vielen Dank fürs Zuschauen",
+        },
+    },
 ];
 
 export default function WatchView() {
@@ -72,9 +151,17 @@ export default function WatchView() {
 
     // --- Subtitle state ---
     const [subtitleSize, setSubtitleSize] = useState(1);
-    const [subtitlesVisible, setSubtitlesVisible] = useState(true);
     const [subtitleSettingsOpen, setSubtitleSettingsOpen] = useState(false);
     const [helpOpen, setHelpOpen] = useState(false);
+
+    // Subtitle customization options matching the mockup
+    const [subSettings, setSubSettings] = useState<SubtitleSettingsState>({
+        closedCaptions: true,
+        language: "ENGLISH",
+        subtitleColor: "WHITE",
+        subtitleFont: "ACTOR",
+        ccBackground: "WHITE",
+    });
 
     const growSubtitle = () => setSubtitleSize((s) => Math.min(2.2, +(s + 0.15).toFixed(2)));
     const shrinkSubtitle = () => setSubtitleSize((s) => Math.max(0.6, +(s - 0.15).toFixed(2)));
@@ -92,6 +179,11 @@ export default function WatchView() {
     };
 
     const progress = DURATION > 0 ? (currentTime / DURATION) * 100 : 0;
+
+    // Calculate legible text styling based on user selections
+    const textColor = SUBTITLE_COLOR_VALUES[subSettings.subtitleColor];
+    const bgColor = CC_BACKGROUND_VALUES[subSettings.ccBackground];
+    const isBothWhite = subSettings.subtitleColor === "WHITE" && subSettings.ccBackground === "WHITE";
 
     return (
         <div className="watch-view" role="region" aria-label={`Watching: ${movie.title}`}>
@@ -126,15 +218,29 @@ export default function WatchView() {
                 </header>
 
                 {/* Subtitle Display & Font Size Buttons */}
-                {subtitlesVisible && (
+                {subSettings.closedCaptions && (
                     <div className="watch-view__subtitle-area">
-                        <div className="watch-view__subtitle-box">
+                        <div
+                            className="watch-view__subtitle-box"
+                            style={{
+                                backgroundColor: bgColor,
+                            }}
+                        >
                             <span
                                 className="watch-view__subtitle-text"
-                                style={{ fontSize: `calc(3.2rem * ${subtitleSize})` }}
+                                style={{
+                                    fontSize: `calc(3.2rem * ${subtitleSize})`,
+                                    color: isBothWhite ? "var(--dark)" : textColor,
+                                    fontFamily: SUBTITLE_FONT_VALUES[subSettings.subtitleFont],
+                                    textDecorationColor: isBothWhite ? "var(--dark)" : textColor,
+                                    textShadow:
+                                        !isBothWhite && subSettings.ccBackground === "TRANSPARENT"
+                                            ? "0 0.1rem 0.3rem rgba(0,0,0,0.9)"
+                                            : "none",
+                                }}
                                 aria-live="polite"
                             >
-                                {currentSub.text}
+                                {currentSub.text[subSettings.language]}
                             </span>
                         </div>
                         <button
@@ -232,7 +338,8 @@ export default function WatchView() {
                             <button
                                 type="button"
                                 className="watch-view__btn watch-view__btn--action"
-                                onClick={() => setSubtitleSettingsOpen((o) => !o)}
+                                aria-haspopup="dialog"
+                                onClick={() => setSubtitleSettingsOpen(true)}
                                 aria-label="Subtitle settings"
                             >
                                 <span>SUBTITLE</span>
@@ -243,38 +350,12 @@ export default function WatchView() {
                 </div>
 
                 {/* Subtitle Settings Dialog */}
-                {subtitleSettingsOpen && (
-                    <div className="watch-view__modal" role="dialog" aria-label="Subtitle Settings">
-                        <h2 className="watch-view__modal-title">SUBTITLE SETTINGS</h2>
-                        <label className="watch-view__modal-row">
-                            <span>Show Subtitles</span>
-                            <input
-                                type="checkbox"
-                                checked={subtitlesVisible}
-                                onChange={(e) => setSubtitlesVisible(e.target.checked)}
-                            />
-                        </label>
-                        <div className="watch-view__modal-row">
-                            <span>Size Scale ({Math.round(subtitleSize * 100)}%)</span>
-                            <input
-                                type="range"
-                                min={0.6}
-                                max={2.2}
-                                step={0.05}
-                                value={subtitleSize}
-                                onChange={(e) => setSubtitleSize(Number(e.target.value))}
-                                aria-label="Subtitle font size"
-                            />
-                        </div>
-                        <button
-                            type="button"
-                            className="watch-view__btn watch-view__modal-close"
-                            onClick={() => setSubtitleSettingsOpen(false)}
-                        >
-                            CLOSE
-                        </button>
-                    </div>
-                )}
+                <SubtitleSettingsModal
+                    open={subtitleSettingsOpen}
+                    onClose={() => setSubtitleSettingsOpen(false)}
+                    settings={subSettings}
+                    onChange={(key, val) => setSubSettings((s) => ({ ...s, [key]: val }))}
+                />
 
                 {/* Accessibility Settings Modal triggered by HELP */}
                 <AccessibilityModal open={helpOpen} onClose={() => setHelpOpen(false)} />
