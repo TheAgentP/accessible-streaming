@@ -132,3 +132,42 @@ export function PlusIcon({ className }: IconProps) {
         </svg>
     );
 }
+
+/** Play triangle (video player). */
+export function PlayIcon({ className }: IconProps) {
+    return (
+        <svg className={className} viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+            <path d="M8 4 L28 16 L8 28 Z" />
+        </svg>
+    );
+}
+
+/** Pause bars (video player). */
+export function PauseIcon({ className }: IconProps) {
+    return (
+        <svg className={className} viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+            <rect x="6" y="4" width="7" height="24" rx="1.5" />
+            <rect x="19" y="4" width="7" height="24" rx="1.5" />
+        </svg>
+    );
+}
+
+/** "A" with an up-arrow — increase subtitle font size. */
+export function FontUpIcon({ className }: IconProps) {
+    return (
+        <svg className={className} viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+            <text x="4" y="28" fontSize="26" fontFamily="serif" fontWeight="bold">A</text>
+            <path d="M26 4 L22 10 H30 Z" />
+        </svg>
+    );
+}
+
+/** "A" with a down-arrow — decrease subtitle font size. */
+export function FontDownIcon({ className }: IconProps) {
+    return (
+        <svg className={className} viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+            <text x="4" y="28" fontSize="26" fontFamily="serif" fontWeight="bold">A</text>
+            <path d="M26 14 L22 8 H30 Z" />
+        </svg>
+    );
+}

@@ -52,7 +52,7 @@ export default function Landing() {
 
     // --- Hardcoded handlers (placeholders) ---
     const handleVoiceSearch = () => console.log("Voice search");
-    const handleWatch = () => console.log("Watch:", movie.id);
+    const handleWatch = () => navigate(`/watch/${movie.id}`);
 
     return (
         <div className="layout">
