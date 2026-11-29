@@ -140,8 +140,7 @@ export default function SubtitleSettingsModal({ open, onClose, settings, onChang
                 {confirmReset ? (
                     <div className="sub-confirm" role="alertdialog" aria-labelledby="sub-confirm-msg">
                         <p id="sub-confirm-msg" className="sub-confirm__text">
-                            Are you sure you want to reset your settings back to default values? this action is{" "}
-                            <strong>IRREVERSIBLE.</strong>
+                            Are you sure you want to revert subtitle settings to default?
                         </p>
                         <div className="sub-confirm__actions">
                             <button
