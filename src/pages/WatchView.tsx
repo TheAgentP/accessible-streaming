@@ -5,6 +5,7 @@ import { PlayIcon, PauseIcon } from "../components/Icons";
 import AccessibilityModal from "../components/AccessibilityModal";
 import SubtitleSettingsModal, {
     type SubtitleSettingsState,
+    DEFAULT_SUBTITLE_SETTINGS,
     SUBTITLE_COLOR_VALUES,
     SUBTITLE_FONT_VALUES,
     CC_BACKGROUND_VALUES,
@@ -355,6 +356,10 @@ export default function WatchView() {
                     onClose={() => setSubtitleSettingsOpen(false)}
                     settings={subSettings}
                     onChange={(key, val) => setSubSettings((s) => ({ ...s, [key]: val }))}
+                    onReset={() => {
+                        setSubSettings(DEFAULT_SUBTITLE_SETTINGS);
+                        setSubtitleSize(1);
+                    }}
                 />
 
                 {/* Accessibility Settings Modal triggered by HELP */}

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
 import { MicIcon, SpeakerIcon, StopIcon } from "../components/Icons";
 import { useSpeech } from "../accessibility/useSpeech";
+import { useVoiceSearch } from "../accessibility/useVoiceSearch";
 import { MOVIES, movieHeading } from "../constants";
 import "./Landing.css";
 
@@ -50,8 +51,14 @@ export default function Landing() {
         navigate(`/search?q=${encodeURIComponent(query.trim())}`);
     };
 
-    // --- Hardcoded handlers (placeholders) ---
-    const handleVoiceSearch = () => console.log("Voice search");
+    // Voice search using Web Speech Recognition API
+    const { listening, toggleListening, supported: voiceSupported } = useVoiceSearch({
+        onResult: (spokenText) => {
+            setQuery(spokenText);
+            navigate(`/search?q=${encodeURIComponent(spokenText.trim())}`);
+        },
+    });
+
     const handleWatch = () => navigate(`/watch/${movie.id}`);
 
     return (
@@ -67,15 +74,16 @@ export default function Landing() {
                         <input
                             id="search-input"
                             type="search"
-                            placeholder="Movie Name"
+                            placeholder={listening ? "Listening..." : "Movie Name"}
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
                         />
                         <button
                             type="button"
-                            className="search__mic"
-                            aria-label="Search by voice"
-                            onClick={handleVoiceSearch}
+                            className={`search__mic ${listening ? "search__mic--listening" : ""}`}
+                            aria-label={listening ? "Listening... click to stop" : "Search by voice"}
+                            title={!voiceSupported ? "Voice search is not supported in this browser" : undefined}
+                            onClick={toggleListening}
                         >
                             <MicIcon className="search__mic-icon" />
                         </button>
