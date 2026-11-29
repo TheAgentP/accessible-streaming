@@ -24,7 +24,7 @@ export default function MovieView() {
     const summary = !query.trim()
         ? "Type a movie name and press SEARCH."
         : results.length === 0
-          ? `No movies match "${query}".`
+          ? `Unable to fetch ${query} details: try again in a few minutes`
           : `${results.length} ${results.length === 1 ? "movie matches" : "movies match"} "${query}", best match first.`;
 
     return (

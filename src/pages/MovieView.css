@@ -98,6 +98,8 @@
     justify-content: center;
     text-align: center;
     font-size: calc(3.2rem * var(--font-scale, 1));
+    padding: 3rem 4rem;
+    line-height: 1.4;
 }
 
 .movie-view__image {
