@@ -30,11 +30,23 @@ export function useVoiceSearch({ onResult }: { onResult: (text: string) => void 
     const [listening, setListening] = useState(false);
     const [supported, setSupported] = useState(false);
     const recognitionRef = useRef<SpeechRecognitionType | null>(null);
+    const onResultRef = useRef(onResult);
+
+    // Keep the callback ref up-to-date without re-triggering effect cleanup
+    useEffect(() => {
+        onResultRef.current = onResult;
+    }, [onResult]);
 
     useEffect(() => {
         const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (SpeechRec) {
-            setSupported(true);
+        if (!SpeechRec) {
+            setSupported(false);
+            return;
+        }
+
+        setSupported(true);
+
+        try {
             const recognition = new SpeechRec();
             recognition.continuous = false;
             recognition.interimResults = false;
@@ -45,13 +57,21 @@ export function useVoiceSearch({ onResult }: { onResult: (text: string) => void 
             };
 
             recognition.onresult = (event: any) => {
-                const transcript = event.results?.[0]?.[0]?.transcript;
-                if (transcript) {
-                    onResult(transcript);
+                let transcript = "";
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const result = event.results[i];
+                    if (result?.[0]?.transcript) {
+                        transcript += result[0].transcript;
+                    }
+                }
+                const clean = transcript.trim();
+                if (clean) {
+                    onResultRef.current(clean);
                 }
             };
 
-            recognition.onerror = () => {
+            recognition.onerror = (event: any) => {
+                console.warn("Speech recognition error:", event?.error);
                 setListening(false);
             };
 
@@ -60,29 +80,51 @@ export function useVoiceSearch({ onResult }: { onResult: (text: string) => void 
             };
 
             recognitionRef.current = recognition;
+        } catch (err) {
+            console.error("Failed to initialize SpeechRecognition:", err);
         }
 
         return () => {
             if (recognitionRef.current) {
-                recognitionRef.current.abort();
+                try {
+                    recognitionRef.current.abort();
+                } catch {
+                    // Ignore cleanup abort error
+                }
             }
         };
-    }, [onResult]);
+    }, []); // Empty dependency array: does not recreate/abort on re-renders!
 
     const toggleListening = useCallback(() => {
-        if (!recognitionRef.current) return;
+        const rec = recognitionRef.current;
+        if (!rec) {
+            if (!supported) {
+                alert("Voice search is not supported by your browser. Please use Google Chrome, Microsoft Edge, or Safari.");
+            }
+            return;
+        }
+
         if (listening) {
-            recognitionRef.current.stop();
+            try {
+                rec.stop();
+            } catch (err) {
+                console.warn("Error stopping speech recognition:", err);
+            }
+            setListening(false);
         } else {
             try {
-                recognitionRef.current.start();
+                rec.start();
             } catch {
-                // If already active, restart
-                recognitionRef.current.stop();
-                recognitionRef.current.start();
+                try {
+                    rec.abort();
+                    rec.start();
+                } catch (err) {
+                    console.warn("Error starting speech recognition:", err);
+                    setListening(false);
+                }
             }
         }
-    }, [listening]);
+    }, [listening, supported]);
 
     return {
         supported,
