@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
 import { MicIcon, SpeakerIcon, StopIcon } from "../components/Icons";
 import { useSpeech } from "../accessibility/useSpeech";
+import { useVoiceSearch } from "../accessibility/useVoiceSearch";
 import { movieHeading, type Movie } from "../constants";
 import { searchMovies } from "../search";
 import "./MovieView.css";
@@ -59,6 +60,13 @@ function SearchBar({ query, onSearch }: { query: string; onSearch: (q: string) =
         setText(query);
     }
 
+    const { listening, toggleListening, supported: voiceSupported } = useVoiceSearch({
+        onResult: (spokenText) => {
+            setText(spokenText);
+            onSearch(spokenText.trim());
+        },
+    });
+
     const handleSubmit = (e: FormEvent) => {
         e.preventDefault();
         onSearch(text.trim());
@@ -73,15 +81,16 @@ function SearchBar({ query, onSearch }: { query: string; onSearch: (q: string) =
                 <input
                     id="movie-view-search-input"
                     type="search"
-                    placeholder="Movie Name"
+                    placeholder={listening ? "Listening..." : "Movie Name"}
                     value={text}
                     onChange={(e) => setText(e.target.value)}
                 />
                 <button
                     type="button"
-                    className="movie-view-search__mic"
-                    aria-label="Search by voice"
-                    onClick={() => console.log("Voice search")}
+                    className={`movie-view-search__mic ${listening ? "movie-view-search__mic--listening" : ""}`}
+                    aria-label={listening ? "Listening... click to stop" : "Search by voice"}
+                    title={!voiceSupported ? "Voice search is not supported in this browser" : undefined}
+                    onClick={toggleListening}
                 >
                     <MicIcon className="movie-view-search__mic-icon" />
                 </button>
