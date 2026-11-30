@@ -4,7 +4,7 @@ import Sidebar from "../components/Sidebar";
 import FieldTip from "../components/FieldTip";
 import { MicIcon, SpeakerIcon, StopIcon } from "../components/Icons";
 import { useSpeech } from "../accessibility/useSpeech";
-import { useVoiceSearch } from "../accessibility/useVoiceSearch";
+import { useVoiceSearch, voiceErrorMessage, VOICE_LISTENING_MESSAGE } from "../accessibility/useVoiceSearch";
 import { movieHeading, type Movie } from "../constants";
 import { searchMovies } from "../search";
 import NoResults from "./NoResults";
@@ -70,20 +70,37 @@ function SearchBar({ query, onSearch }: { query: string; onSearch: (q: string) =
         setText(query);
     }
 
-    const { listening, toggleListening, supported: voiceSupported } = useVoiceSearch({
-        onResult: (spokenText) => {
-            setText(spokenText);
-            onSearch(spokenText.trim());
-        },
-    });
-
     const inputRef = useRef<HTMLInputElement>(null);
     // Shown when SEARCH is pressed with an empty search box
     const [emptySearch, setEmptySearch] = useState(false);
 
+    // Voice search: words appear in the box as they're heard, then the final
+    // words are searched. Problems are explained in the tip under the box.
+    const voice = useVoiceSearch({
+        onInterim: (heard) => {
+            setEmptySearch(false);
+            setText(heard);
+        },
+        onResult: (spoken) => {
+            setText(spoken);
+            onSearch(spoken);
+        },
+    });
+    const listening = voice.listening;
+
+    // One tip under the box: listening, a voice problem, or "type a name"
+    const tip = listening
+        ? VOICE_LISTENING_MESSAGE
+        : voice.error
+            ? voiceErrorMessage(voice.error)
+            : emptySearch
+                ? "Please type a movie name, or press the microphone and say it."
+                : null;
+
     // The search box is required: an empty search shows a tip under it instead.
     const handleSubmit = (e: FormEvent) => {
         e.preventDefault();
+        voice.clearError();
         if (!text.trim()) {
             setEmptySearch(true);
             inputRef.current?.focus();
@@ -106,25 +123,29 @@ function SearchBar({ query, onSearch }: { query: string; onSearch: (q: string) =
                     type="search"
                     required
                     aria-invalid={emptySearch || undefined}
-                    aria-describedby={emptySearch ? "movie-view-search-required-tip" : undefined}
+                    aria-describedby={tip ? "movie-view-search-required-tip" : undefined}
                     placeholder={listening ? "Listening..." : "Movie Name"}
                     value={text}
                     onChange={(e) => {
                         setText(e.target.value);
                         setEmptySearch(false);
+                        voice.clearError();
                     }}
                 />
                 <button
                     type="button"
                     className={`movie-view-search__mic ${listening ? "movie-view-search__mic--listening" : ""}`}
-                    aria-label={listening ? "Listening... click to stop" : "Search by voice"}
-                    title={!voiceSupported ? "Voice search is not supported in this browser" : undefined}
-                    onClick={toggleListening}
+                    aria-label={listening ? "Listening. Press to stop" : "Search by voice"}
+                    aria-pressed={listening}
+                    onClick={() => {
+                        setEmptySearch(false);
+                        voice.toggleListening();
+                    }}
                 >
                     <MicIcon className="movie-view-search__mic-icon" />
                 </button>
-                <FieldTip id="movie-view-search-required-tip" show={emptySearch}>
-                    Please type a movie name, or press the microphone and say it.
+                <FieldTip id="movie-view-search-required-tip" show={!!tip} quiet={voice.listening}>
+                    {tip}
                 </FieldTip>
             </div>
             <button type="submit" className="btn btn--outline movie-view-search__submit">

@@ -4,7 +4,7 @@ import Sidebar from "../components/Sidebar";
 import FieldTip from "../components/FieldTip";
 import { MicIcon, SpeakerIcon, StopIcon } from "../components/Icons";
 import { useSpeech } from "../accessibility/useSpeech";
-import { useVoiceSearch } from "../accessibility/useVoiceSearch";
+import { useVoiceSearch, voiceErrorMessage, VOICE_LISTENING_MESSAGE } from "../accessibility/useVoiceSearch";
 import { MOVIES, movieHeading } from "../constants";
 import "./Landing.css";
 
@@ -53,6 +53,7 @@ export default function Landing() {
     // The search box is required: an empty search shows a tip under it instead.
     const handleSearch = (e: FormEvent) => {
         e.preventDefault();
+        voice.clearError();
         if (!query.trim()) {
             setEmptySearch(true);
             searchInputRef.current?.focus();
@@ -61,13 +62,28 @@ export default function Landing() {
         navigate(`/search?q=${encodeURIComponent(query.trim())}`);
     };
 
-    // Voice search using Web Speech Recognition API
-    const { listening, toggleListening, supported: voiceSupported } = useVoiceSearch({
-        onResult: (spokenText) => {
-            setQuery(spokenText);
-            navigate(`/search?q=${encodeURIComponent(spokenText.trim())}`);
+    // Voice search: words appear in the box as they're heard, then the final
+    // words are searched. Problems are explained in the tip under the box.
+    const voice = useVoiceSearch({
+        onInterim: (heard) => {
+            setEmptySearch(false);
+            setQuery(heard);
+        },
+        onResult: (spoken) => {
+            setQuery(spoken);
+            navigate(`/search?q=${encodeURIComponent(spoken)}`);
         },
     });
+    const listening = voice.listening;
+
+    // One tip under the box: listening, a voice problem, or "type a name"
+    const tip = listening
+        ? VOICE_LISTENING_MESSAGE
+        : voice.error
+            ? voiceErrorMessage(voice.error)
+            : emptySearch
+                ? "Please type a movie name, or press the microphone and say it."
+                : null;
 
     const handleWatch = () => navigate(`/watch/${movie.id}`);
 
@@ -89,25 +105,29 @@ export default function Landing() {
                             type="search"
                             required
                             aria-invalid={emptySearch || undefined}
-                            aria-describedby={emptySearch ? "search-required-tip" : undefined}
+                            aria-describedby={tip ? "search-required-tip" : undefined}
                             placeholder={listening ? "Listening..." : "Movie Name"}
                             value={query}
                             onChange={(e) => {
                                 setQuery(e.target.value);
                                 setEmptySearch(false);
+                                voice.clearError();
                             }}
                         />
                         <button
                             type="button"
                             className={`search__mic ${listening ? "search__mic--listening" : ""}`}
-                            aria-label={listening ? "Listening... click to stop" : "Search by voice"}
-                            title={!voiceSupported ? "Voice search is not supported in this browser" : undefined}
-                            onClick={toggleListening}
+                            aria-label={listening ? "Listening. Press to stop" : "Search by voice"}
+                            aria-pressed={listening}
+                            onClick={() => {
+                                setEmptySearch(false);
+                                voice.toggleListening();
+                            }}
                         >
                             <MicIcon className="search__mic-icon" />
                         </button>
-                        <FieldTip id="search-required-tip" show={emptySearch}>
-                            Please type a movie name, or press the microphone and say it.
+                        <FieldTip id="search-required-tip" show={!!tip} quiet={voice.listening}>
+                            {tip}
                         </FieldTip>
                     </div>
                     <button type="submit" className="btn btn--outline search__submit">
