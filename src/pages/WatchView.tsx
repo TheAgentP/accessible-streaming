@@ -45,7 +45,7 @@ const SKIP = 15;
 /** Arrow keys on the scrubber move this many seconds. */
 const KEY_SEEK = 5;
 /** Idle time before the controls fade out while playing. */
-const HIDE_AFTER_MS = 1500;
+const HIDE_AFTER_MS = 3000;
 /**
  * Clicks on the controls only count once they've been visible this long
  * (a little longer than their 0.3s fade-in). Until then a click just brings
