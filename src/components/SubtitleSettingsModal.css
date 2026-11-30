@@ -98,8 +98,23 @@
     box-sizing: border-box;
 }
 
+/* CLOSED CAPTIONS row: the label ("CLOSED CAPTIONS: ON") keeps its full
+   width so it stays on one line, and the switch takes what's left (between
+   24rem and the usual 32rem), like NARRATOR MODE's row. */
+.sub-modal__row--cc .sub-modal__label {
+    flex: 0 1 auto;
+}
+
+.sub-modal__row--cc .sub-modal__switch {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 24rem;
+    max-width: 32rem;
+}
+
+/* On: darker track, like NARRATOR MODE's switch */
 .sub-modal__switch[aria-checked="true"] {
-    background: var(--light-2);
+    background: var(--mid);
 }
 
 .sub-modal__switch-knob {
@@ -201,6 +216,73 @@
     font-size: 1.8rem;
     line-height: 1;
     font-weight: bold;
+}
+
+.sub-modal__caret--open {
+    display: inline-block;
+    transform: rotate(180deg);
+}
+
+/* ---------- OPTIONS dropdown (LANGUAGE, FONT): list opens below the
+   control, over the rows beneath it ---------- */
+.sub-select {
+    position: relative;
+    flex: 0 0 auto;
+}
+
+/* Shown value: shrunk by OptionsDropdown if it's too wide for its box */
+.sub-select__value {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+.sub-select__list {
+    position: absolute;
+    top: calc(100% + 0.4rem);
+    right: 0;
+    z-index: 2;
+    width: 100%;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.4rem;
+    background: var(--light);
+    border: 0.25rem solid var(--dark);
+    border-radius: 0.3rem;
+    box-shadow: 0 0.6rem 1.6rem rgba(7, 31, 53, 0.35);
+}
+
+.sub-select__option {
+    height: 5rem;
+    padding: 0 1rem;
+    border: none;
+    border-radius: 0.2rem;
+    background: var(--light-2);
+    color: var(--dark);
+    font-family: var(--display);
+    font-size: 2.3rem;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    cursor: pointer;
+}
+
+/* Current choice: dark, with a tick */
+.sub-select__option[aria-selected="true"] {
+    background: var(--dark);
+    color: var(--light);
+}
+
+.sub-select__option[aria-selected="true"]::before {
+    content: "\2713"; /* ✓ */
+}
+
+.sub-select__option:hover:not([aria-selected="true"]) {
+    background: var(--dark-2);
+    color: var(--light);
 }
 
 /* ---------- Reset button ---------- */

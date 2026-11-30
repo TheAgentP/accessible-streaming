@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import Scrollbar from "./Scrollbar";
+import OptionsDropdown from "./OptionsDropdown";
 import "./SubtitleSettingsModal.css";
 
 export const LANGUAGES = ["ENGLISH", "SPANISH", "FRENCH", "GERMAN"] as const;
@@ -9,7 +10,17 @@ export type Language = (typeof LANGUAGES)[number];
 export const SUBTITLE_COLORS = ["WHITE", "YELLOW", "BLACK", "CYAN", "GREEN"] as const;
 export type SubtitleColor = (typeof SUBTITLE_COLORS)[number];
 
-export const SUBTITLE_FONTS = ["ACTOR", "BIORHYME", "SERIF", "SANS-SERIF", "MONOSPACE"] as const;
+/*
+ * Subtitle fonts: every option is chosen for low vision and older viewers.
+ *   ATKINSON       Atkinson Hyperlegible Next: made by the Braille Institute
+ *                  for low-vision readers; look-alike letters (I l 1, O 0) differ
+ *   ATKINSON BOLD  the same, with heavier strokes for very low vision
+ *   LEXEND         wide letter spacing, made to reduce visual stress
+ *   ANDIKA         SIL: simple, unambiguous letter shapes
+ *   INCLUSIVE      Inclusive Sans: open shapes, clearly distinct characters
+ * Loaded from Google Fonts in index.html.
+ */
+export const SUBTITLE_FONTS = ["ATKINSON", "ATKINSON BOLD", "LEXEND", "ANDIKA", "INCLUSIVE"] as const;
 export type SubtitleFont = (typeof SUBTITLE_FONTS)[number];
 
 export const CC_BACKGROUNDS = ["WHITE", "BLACK", "DARK BLUE", "TRANSPARENT"] as const;
@@ -30,12 +41,15 @@ export const CC_BACKGROUND_VALUES: Record<CCBackground, string> = {
     TRANSPARENT: "transparent",
 };
 
-export const SUBTITLE_FONT_VALUES: Record<SubtitleFont, string> = {
-    ACTOR: "'Actor', 'Segoe UI', system-ui, sans-serif",
-    BIORHYME: "var(--display)",
-    SERIF: "Georgia, serif",
-    "SANS-SERIF": "system-ui, -apple-system, sans-serif",
-    MONOSPACE: "'Courier New', Courier, monospace",
+const FONT_FALLBACK = "Verdana, Tahoma, system-ui, sans-serif";
+
+/** Font family + weight for each option (medium weight reads better than regular). */
+export const SUBTITLE_FONT_STYLES: Record<SubtitleFont, CSSProperties> = {
+    ATKINSON: { fontFamily: `"Atkinson Hyperlegible Next", ${FONT_FALLBACK}`, fontWeight: 500 },
+    "ATKINSON BOLD": { fontFamily: `"Atkinson Hyperlegible Next", ${FONT_FALLBACK}`, fontWeight: 700 },
+    LEXEND: { fontFamily: `"Lexend", ${FONT_FALLBACK}`, fontWeight: 500 },
+    ANDIKA: { fontFamily: `"Andika", ${FONT_FALLBACK}`, fontWeight: 400 },
+    INCLUSIVE: { fontFamily: `"Inclusive Sans", ${FONT_FALLBACK}`, fontWeight: 500 },
 };
 
 export type SubtitleSettingsState = {
@@ -50,7 +64,7 @@ export const DEFAULT_SUBTITLE_SETTINGS: SubtitleSettingsState = {
     closedCaptions: true,
     language: "ENGLISH",
     subtitleColor: "WHITE",
-    subtitleFont: "ACTOR",
+    subtitleFont: "ATKINSON",
     ccBackground: "WHITE",
 };
 
@@ -88,20 +102,10 @@ export default function SubtitleSettingsModal({ open, onClose, settings, onChang
         }
     }, [open]);
 
-    // Helpers to cycle through the options lists
-    const nextLanguage = () => {
-        const idx = LANGUAGES.indexOf(settings.language);
-        onChange("language", LANGUAGES[(idx + 1) % LANGUAGES.length]);
-    };
-
+    // Helpers to cycle through the CHANGE lists (LANGUAGE and FONT use dropdowns)
     const nextColor = () => {
         const idx = SUBTITLE_COLORS.indexOf(settings.subtitleColor);
         onChange("subtitleColor", SUBTITLE_COLORS[(idx + 1) % SUBTITLE_COLORS.length]);
-    };
-
-    const nextFont = () => {
-        const idx = SUBTITLE_FONTS.indexOf(settings.subtitleFont);
-        onChange("subtitleFont", SUBTITLE_FONTS[(idx + 1) % SUBTITLE_FONTS.length]);
     };
 
     const nextCCBackground = () => {
@@ -169,12 +173,19 @@ export default function SubtitleSettingsModal({ open, onClose, settings, onChang
                             tabIndex={0}
                         >
                             {/* Row 1: CLOSED CAPTIONS */}
-                            <div className="sub-modal__row">
-                                <span className="sub-modal__label">CLOSED CAPTIONS</span>
+                            <div className="sub-modal__row sub-modal__row--cc">
+                                {/* Label spells out the state, like NARRATOR MODE in the
+                                    accessibility pop-up. The ": ON/OFF" part is hidden from
+                                    screen readers, which hear it from the switch itself. */}
+                                <span className="sub-modal__label">
+                                    <span id="sub-cc-label">CLOSED CAPTIONS</span>
+                                    <span aria-hidden="true">: {settings.closedCaptions ? "ON" : "OFF"}</span>
+                                </span>
                                 <button
                                     type="button"
                                     role="switch"
                                     className="sub-modal__switch"
+                                    aria-labelledby="sub-cc-label"
                                     aria-checked={settings.closedCaptions}
                                     onClick={() => onChange("closedCaptions", !settings.closedCaptions)}
                                 >
@@ -187,17 +198,12 @@ export default function SubtitleSettingsModal({ open, onClose, settings, onChang
                             {/* Row 2: LANGUAGE */}
                             <div className="sub-modal__row">
                                 <span className="sub-modal__label">LANGUAGE</span>
-                                <button
-                                    type="button"
-                                    className="sub-modal__split-btn"
-                                    onClick={nextLanguage}
-                                    aria-label={`Language: ${settings.language}. Click to change.`}
-                                >
-                                    <span className="sub-modal__split-display">{settings.language}</span>
-                                    <span className="sub-modal__split-action">
-                                        OPTIONS <span className="sub-modal__caret">∨</span>
-                                    </span>
-                                </button>
+                                <OptionsDropdown
+                                    label="Language"
+                                    value={settings.language}
+                                    options={LANGUAGES}
+                                    onChange={(v) => onChange("language", v)}
+                                />
                             </div>
 
                             {/* Row 3: SUBTITLE COLOR */}
@@ -226,24 +232,13 @@ export default function SubtitleSettingsModal({ open, onClose, settings, onChang
                             {/* Row 4: SUBTITLE FONT */}
                             <div className="sub-modal__row">
                                 <span className="sub-modal__label">SUBTITLE FONT</span>
-                                <button
-                                    type="button"
-                                    className="sub-modal__split-btn"
-                                    onClick={nextFont}
-                                    aria-label={`Subtitle font: ${settings.subtitleFont}. Click to change.`}
-                                >
-                                    <span
-                                        className="sub-modal__split-display"
-                                        style={{
-                                            fontFamily: SUBTITLE_FONT_VALUES[settings.subtitleFont],
-                                        }}
-                                    >
-                                        {settings.subtitleFont}
-                                    </span>
-                                    <span className="sub-modal__split-action">
-                                        OPTIONS <span className="sub-modal__caret">∨</span>
-                                    </span>
-                                </button>
+                                <OptionsDropdown
+                                    label="Subtitle font"
+                                    value={settings.subtitleFont}
+                                    options={SUBTITLE_FONTS}
+                                    onChange={(v) => onChange("subtitleFont", v)}
+                                    optionStyle={(font) => SUBTITLE_FONT_STYLES[font]}
+                                />
                             </div>
 
                             {/* Row 5: CC BACKGROUND */}

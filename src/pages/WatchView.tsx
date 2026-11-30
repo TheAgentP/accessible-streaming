@@ -17,9 +17,10 @@ import SubtitleSettingsModal, {
     type SubtitleSettingsState,
     DEFAULT_SUBTITLE_SETTINGS,
     SUBTITLE_COLOR_VALUES,
-    SUBTITLE_FONT_VALUES,
+    SUBTITLE_FONT_STYLES,
     CC_BACKGROUND_VALUES,
     type Language,
+    type SubtitleFont,
 } from "../components/SubtitleSettingsModal";
 import "./WatchView.css";
 
@@ -52,13 +53,21 @@ const HIDE_AFTER_MS = 3000;
  * them back, so you can't press a button you can't see yet.
  */
 const REVEAL_GRACE_MS = 400;
+/** Subtitle size (A^ / Aˇ), as a multiple of the normal 5.2rem. */
+const SUBTITLE_SIZE = { min: 0.6, step: 0.1 } as const;
 /**
- * Subtitle size (A^ / Aˇ), as a multiple of the normal 5.2rem. The max is the
- * largest size where every subtitle line (all four languages, in the default
- * Actor font, up to 90% of the screen wide) still fits on two lines, and two
- * lines still fit between the top bar and the play bar.
+ * Largest subtitle size per font: the biggest size where every subtitle line
+ * (all four languages, up to 90% of the screen wide) still fits on two lines,
+ * and two lines still fit between the top bar and the play bar. Measured;
+ * wider fonts get a lower limit.
  */
-const SUBTITLE_SIZE = { min: 0.6, max: 1.2, step: 0.1 } as const;
+const SUBTITLE_MAX_BY_FONT: Record<SubtitleFont, number> = {
+    ATKINSON: 1.1,
+    "ATKINSON BOLD": 1.1,
+    LEXEND: 1.0,
+    ANDIKA: 1.1,
+    INCLUSIVE: 1.0,
+};
 
 /** h:mm:ss (or m:ss under an hour), for screen readers. */
 function formatTime(totalSeconds: number): string {
@@ -246,8 +255,9 @@ export default function WatchView() {
     const [helpOpen, setHelpOpen] = useState(false);
     const [subSettings, setSubSettings] = useState<SubtitleSettingsState>(DEFAULT_SUBTITLE_SETTINGS);
 
+    const subtitleMax = SUBTITLE_MAX_BY_FONT[subSettings.subtitleFont];
     const growSubtitle = () =>
-        setSubtitleSize((s) => Math.min(SUBTITLE_SIZE.max, +(s + SUBTITLE_SIZE.step).toFixed(2)));
+        setSubtitleSize((s) => Math.min(subtitleMax, +(s + SUBTITLE_SIZE.step).toFixed(2)));
     const shrinkSubtitle = () =>
         setSubtitleSize((s) => Math.max(SUBTITLE_SIZE.min, +(s - SUBTITLE_SIZE.step).toFixed(2)));
 
@@ -350,7 +360,7 @@ export default function WatchView() {
                                 type="button"
                                 className="watch-view__btn watch-view__font-btn"
                                 aria-label="Increase subtitle size"
-                                disabled={subtitleSize >= SUBTITLE_SIZE.max}
+                                disabled={subtitleSize >= subtitleMax}
                                 onClick={growSubtitle}
                             >
                                 <FontUpIcon className="watch-view__font-icon" />
@@ -378,7 +388,7 @@ export default function WatchView() {
                                         fontSize: `calc(5.2rem * ${subtitleSize})`,
                                         color: subtitleTextColor,
                                         textDecorationColor: subtitleTextColor,
-                                        fontFamily: SUBTITLE_FONT_VALUES[subSettings.subtitleFont],
+                                        ...SUBTITLE_FONT_STYLES[subSettings.subtitleFont],
                                         textShadow:
                                             subSettings.ccBackground === "TRANSPARENT"
                                                 ? "0 0.1rem 0.3rem rgba(0, 0, 0, 0.9)"
@@ -474,7 +484,14 @@ export default function WatchView() {
                 open={subtitleSettingsOpen}
                 onClose={() => setSubtitleSettingsOpen(false)}
                 settings={subSettings}
-                onChange={(key, val) => setSubSettings((s) => ({ ...s, [key]: val }))}
+                onChange={(key, val) => {
+                    setSubSettings((s) => ({ ...s, [key]: val }));
+                    // A narrower-limit font: bring the size down to what fits.
+                    if (key === "subtitleFont") {
+                        const max = SUBTITLE_MAX_BY_FONT[val as SubtitleFont];
+                        setSubtitleSize((size) => Math.min(size, max));
+                    }
+                }}
                 onReset={() => {
                     setSubSettings(DEFAULT_SUBTITLE_SETTINGS);
                     setSubtitleSize(1);
