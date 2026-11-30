@@ -24,6 +24,7 @@ import SubtitleSettingsModal, {
 } from "../components/SubtitleSettingsModal";
 import { useToast } from "../components/toast";
 import { CANT_PLAY } from "../components/useWatchMovie";
+import { cueAt, useSubtitleFile } from "../components/subtitleFiles";
 import "./WatchView.css";
 
 /*
@@ -37,13 +38,21 @@ import "./WatchView.css";
  *   • Play bar (dark band): pill play/pause button + scrubber
  *   • Bottom row: HELP, BACK 15 SECONDS, FORWARD 15 SECONDS, SUBTITLE SETTINGS
  *
+ * Video: plays public/videos/<movie id>.mp4 with subtitles from
+ * public/subtitles/<movie id>.<en|es|fr|de>.vtt (or .srt). If the movie has no
+ * video file, it falls back to the movie image with simulated playback and
+ * the placeholder subtitles below.
+ *
  * Controls auto-hide: while the video plays, they fade out after the viewer
  * stops moving the mouse (or touching / pressing keys) for HIDE_AFTER_MS, and
  * come back on the next movement. The subtitle line itself always stays.
  */
 
-/** Simulated video length: a feature-length 1 h 35 min. */
-const DURATION = 95 * 60;
+/** Length of the simulated playback (no video file): a feature-length 1 h 35 min. */
+const SIMULATED_DURATION = 95 * 60;
+
+/** Where a movie's video lives (public/videos/). */
+const videoUrl = (movieId: string) => `/videos/${movieId}.mp4`;
 const SKIP = 15;
 /** Arrow keys on the scrubber move this many seconds. */
 const KEY_SEEK = 5;
@@ -56,7 +65,7 @@ const HIDE_AFTER_MS = 3000;
  */
 const REVEAL_GRACE_MS = 400;
 /** Subtitle size (A^ / Aˇ), as a multiple of the normal 5.2rem. */
-const SUBTITLE_SIZE = { min: 0.6, step: 0.1 } as const;
+const SUBTITLE_SIZE = { min: 0.6, step: 0.1, default: 0.8 } as const;
 /**
  * Largest subtitle size per font: the biggest size where every subtitle line
  * (all four languages, up to 90% of the screen wide) still fits on two lines,
@@ -124,7 +133,8 @@ function subscribeResize(onChange: () => void) {
 const getFitScale = () => Math.min(1, (window.innerHeight * 16) / 9 / window.innerWidth);
 const getFitScaleServer = () => 1;
 
-/* Placeholder subtitles: this 2-minute script repeats for the whole video. */
+/* Placeholder subtitles for the simulated playback (no video file): this
+   2-minute script repeats for the whole length. */
 const SUBTITLE_CYCLE = 120;
 const SUBTITLE_LINES: { start: number; end: number; text: Record<Language, string> }[] = [
     {
@@ -231,29 +241,70 @@ export default function WatchView() {
         else navigate("/", { replace: true });
     }, [movie, navigate, toast, cameFromApp]);
 
-    // --- Simulated playback ---
+    // --- Playback: the movie's video, or simulated if it has none ---
+    const videoRef = useRef<HTMLVideoElement>(null);
+    // The video is tried first; if it can't load (no file), this movie falls
+    // back to the image + simulated playback.
+    const [videoFailedFor, setVideoFailedFor] = useState<string | null>(null);
+    const hasVideo = videoFailedFor !== movie.id;
+    const [videoDuration, setVideoDuration] = useState(0);
+    const duration = hasVideo ? videoDuration : SIMULATED_DURATION;
+
     const [playing, setPlaying] = useState(false);
     const [currentTime, setCurrentTime] = useState(0);
 
+    // Simulated playback only (a real video reports its own time)
     useEffect(() => {
-        if (!playing) return;
+        if (hasVideo || !playing) return;
         const interval = setInterval(() => {
             setCurrentTime((t) => {
-                if (t >= DURATION) {
+                if (t >= SIMULATED_DURATION) {
                     setPlaying(false);
-                    return DURATION;
+                    return SIMULATED_DURATION;
                 }
                 return t + 0.25;
             });
         }, 250);
         return () => clearInterval(interval);
-    }, [playing]);
+    }, [hasVideo, playing]);
 
-    const togglePlay = () => setPlaying((p) => !p);
+    // Subtitles only appear once PLAY has been pressed for this movie
+    const [startedFor, setStartedFor] = useState<string | null>(null);
+    const hasStarted = startedFor === movie.id;
 
-    const skip = useCallback((delta: number) => {
-        setCurrentTime((t) => Math.max(0, Math.min(DURATION, t + delta)));
-    }, []);
+    const togglePlay = () => {
+        setStartedFor(movie.id);
+        const video = videoRef.current;
+        if (!hasVideo || !video) {
+            setPlaying((p) => !p);
+            return;
+        }
+        // `playing` follows the video's own play / pause events
+        if (video.paused) video.play().catch(() => setPlaying(false));
+        else video.pause();
+    };
+
+    /** Jump to a time (scrubber). */
+    const seekTo = (time: number) => {
+        const t = Math.max(0, Math.min(duration, time));
+        if (hasVideo && videoRef.current) videoRef.current.currentTime = t;
+        setCurrentTime(t);
+    };
+
+    /** Jump by some seconds (BACK / FORWARD 15, arrow keys). */
+    const skip = useCallback(
+        (delta: number) => {
+            const video = videoRef.current;
+            if (hasVideo && video) {
+                const t = Math.max(0, Math.min(video.duration || 0, video.currentTime + delta));
+                video.currentTime = t;
+                setCurrentTime(t);
+                return;
+            }
+            setCurrentTime((t) => Math.max(0, Math.min(SIMULATED_DURATION, t + delta)));
+        },
+        [hasVideo],
+    );
 
     const handleScrubKey = (e: KeyboardEvent<HTMLInputElement>) => {
         if (e.key === "ArrowRight" || e.key === "ArrowUp") {
@@ -266,7 +317,7 @@ export default function WatchView() {
     };
 
     // --- Subtitles ---
-    const [subtitleSize, setSubtitleSize] = useState(1);
+    const [subtitleSize, setSubtitleSize] = useState<number>(SUBTITLE_SIZE.default);
     const [subtitleSettingsOpen, setSubtitleSettingsOpen] = useState(false);
     const [helpOpen, setHelpOpen] = useState(false);
     const [subSettings, setSubSettings] = useState<SubtitleSettingsState>(DEFAULT_SUBTITLE_SETTINGS);
@@ -277,9 +328,18 @@ export default function WatchView() {
     const shrinkSubtitle = () =>
         setSubtitleSize((s) => Math.max(SUBTITLE_SIZE.min, +(s - SUBTITLE_SIZE.step).toFixed(2)));
 
-    const cycleTime = currentTime % SUBTITLE_CYCLE;
-    const currentSub =
-        SUBTITLE_LINES.find((s) => cycleTime >= s.start && cycleTime < s.end) ?? SUBTITLE_LINES[0];
+    // Real video: the subtitle file's line for this moment (none between
+    // lines, or if there's no file). Simulated: the repeating placeholders.
+    const subtitleFile = useSubtitleFile(movie.id, subSettings.language, hasVideo);
+    let subtitleText: string | null;
+    if (hasVideo) {
+        subtitleText = cueAt(subtitleFile.cues, currentTime)?.text ?? null;
+    } else {
+        const cycleTime = currentTime % SUBTITLE_CYCLE;
+        const line =
+            SUBTITLE_LINES.find((s) => cycleTime >= s.start && cycleTime < s.end) ?? SUBTITLE_LINES[0];
+        subtitleText = line.text[subSettings.language];
+    }
 
     const textColor = SUBTITLE_COLOR_VALUES[subSettings.subtitleColor];
     const bgColor = CC_BACKGROUND_VALUES[subSettings.ccBackground];
@@ -341,7 +401,7 @@ export default function WatchView() {
     const fitScale = useSyncExternalStore(subscribeResize, getFitScale, getFitScaleServer);
 
     // Scrubber fill ends at the thumb's centre (0..1 position along the track)
-    const scrubStyle = { "--p": DURATION > 0 ? currentTime / DURATION : 0 } as CSSProperties;
+    const scrubStyle = { "--p": duration > 0 ? currentTime / duration : 0 } as CSSProperties;
 
     return (
         <div
@@ -350,8 +410,36 @@ export default function WatchView() {
             role="region"
             aria-label={`Watching: ${movie.title}`}
         >
-            {/* Movie image standing in for the video frame */}
-            <img className="watch-view__bg" src={movie.image} alt="" aria-hidden="true" />
+            {hasVideo ? (
+                // Keyed by movie: a new movie starts a fresh video element
+                <video
+                    key={movie.id}
+                    ref={videoRef}
+                    className="watch-view__bg watch-view__bg--video"
+                    src={videoUrl(movie.id)}
+                    poster={movie.image}
+                    preload="metadata"
+                    playsInline
+                    aria-hidden="true"
+                    onLoadedMetadata={(e) => setVideoDuration(e.currentTarget.duration)}
+                    onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+                    onPlay={() => {
+                        setStartedFor(movie.id);
+                        setPlaying(true);
+                    }}
+                    onPause={() => setPlaying(false)}
+                    onEnded={() => setPlaying(false)}
+                    onError={() => {
+                        // No video for this movie: use the image + simulation
+                        setVideoFailedFor(movie.id);
+                        setPlaying(false);
+                        setCurrentTime(0);
+                    }}
+                />
+            ) : (
+                // No video: the movie image stands in for the video frame
+                <img className="watch-view__bg" src={movie.image} alt="" aria-hidden="true" />
+            )}
 
             <div
                 className="watch-view__overlay"
@@ -395,7 +483,7 @@ export default function WatchView() {
                 </header>
 
                 <div className="watch-view__middle">
-                    {subSettings.closedCaptions && (
+                    {subSettings.closedCaptions && hasStarted && subtitleText && (
                         <div className="watch-view__subtitle-area">
                             <div className="watch-view__subtitle-box" style={{ backgroundColor: bgColor }}>
                                 <span
@@ -412,7 +500,7 @@ export default function WatchView() {
                                     }}
                                     aria-live="polite"
                                 >
-                                    {currentSub.text[subSettings.language]}
+                                    {subtitleText}
                                 </span>
                             </div>
                         </div>
@@ -438,21 +526,21 @@ export default function WatchView() {
                             type="range"
                             className="watch-view__scrubber"
                             min={0}
-                            max={DURATION}
+                            max={duration}
                             step="any"
                             value={currentTime}
-                            onChange={(e) => setCurrentTime(Number(e.target.value))}
+                            onChange={(e) => seekTo(Number(e.target.value))}
                             onKeyDown={handleScrubKey}
                             aria-label="Video position"
-                            aria-valuetext={`${formatTime(currentTime)} of ${formatTime(DURATION)}`}
+                            aria-valuetext={`${formatTime(currentTime)} of ${formatTime(duration)}`}
                             style={scrubStyle}
                         />
                         {/* Elapsed / total. Screen readers get the same from the
                             scrubber's value, so this copy is hidden from them. */}
                         <span className="watch-view__time" aria-hidden="true">
-                            <FixedDigits text={formatClock(currentTime, DURATION)} />
+                            <FixedDigits text={formatClock(currentTime, duration)} />
                             <span className="watch-view__time-sep">/</span>
-                            <FixedDigits text={formatClock(DURATION, DURATION)} />
+                            <FixedDigits text={formatClock(duration, duration)} />
                         </span>
                     </div>
 
@@ -510,7 +598,7 @@ export default function WatchView() {
                 }}
                 onReset={() => {
                     setSubSettings(DEFAULT_SUBTITLE_SETTINGS);
-                    setSubtitleSize(1);
+                    setSubtitleSize(SUBTITLE_SIZE.default);
                 }}
             />
 

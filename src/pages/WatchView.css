@@ -27,6 +27,12 @@
     object-fit: cover;
 }
 
+/* A real video fills the whole screen width, like the image. A clip narrower
+   than 16:9 has its top and bottom trimmed a little to do so. */
+.watch-view__bg--video {
+    object-fit: cover;
+}
+
 .watch-view__overlay {
     position: absolute;
     inset: 0;
@@ -139,6 +145,7 @@
 
 /* Long lines wrap (centred) rather than being cut off */
 .watch-view__subtitle-text {
+    white-space: pre-line; /* keep a subtitle file's own line breaks */
     line-height: 1.25;
     text-align: center;
     text-decoration: underline;
