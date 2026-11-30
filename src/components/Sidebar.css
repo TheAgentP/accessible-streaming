@@ -1,6 +1,21 @@
 /* All sizes in rem (1rem = 1% of window width), measured from the mockup */
 .sidebar {
     background: var(--dark);
+    /*
+     * Pinned to the left edge, always exactly the full screen height, even
+     * when the page beside it scrolls (short, wide windows). Its grid column
+     * in .layout stays reserved (index.css), so content never goes under it.
+     * The sidebar is zoomed by Button Size, which scales these lengths too,
+     * so height is divided back out: after zooming it's 100% of the screen.
+     * The width (25.4rem, zoomed) matches the column's 25.4rem x Button Size.
+     */
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 2;
+    box-sizing: border-box;
+    width: 25.4rem;
+    height: calc(100svh / var(--button-scale, 1));
     padding: 1.5rem 1rem;
     display: flex;
     flex-direction: column;

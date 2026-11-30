@@ -57,6 +57,12 @@ p {
     height: 100svh; /* exactly one screen, like a TV app */
 }
 
+/* The sidebar is pinned (position: fixed, see Sidebar.css), so it no longer
+   fills column 1 itself: keep the page content in column 2 */
+.layout > main {
+    grid-column: 2;
+}
+
 /*
  * BUTTON SIZE (accessibility setting): AccessibilityProvider sets
  * --button-scale on <html> (1 = normal). `zoom` scales each page button's
