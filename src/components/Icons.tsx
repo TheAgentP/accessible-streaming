@@ -137,7 +137,13 @@ export function PlusIcon({ className }: IconProps) {
 export function PlayIcon({ className }: IconProps) {
     return (
         <svg className={className} viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
-            <path d="M8 4 L28 16 L8 28 Z" />
+            {/* Rounded-corner triangle, like the mockup */}
+            <path
+                d="M9 5 L27 16 L9 27 Z"
+                stroke="currentColor"
+                strokeWidth="5"
+                strokeLinejoin="round"
+            />
         </svg>
     );
 }
@@ -152,22 +158,40 @@ export function PauseIcon({ className }: IconProps) {
     );
 }
 
-/** "A" with an up-arrow — increase subtitle font size. */
+/** "A" with a caret (^) at its top right: increase subtitle size (Watch View). */
 export function FontUpIcon({ className }: IconProps) {
     return (
-        <svg className={className} viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
-            <text x="4" y="28" fontSize="26" fontFamily="serif" fontWeight="bold">A</text>
-            <path d="M26 4 L22 10 H30 Z" />
+        <svg
+            className={className}
+            viewBox="0 0 32 32"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+        >
+            <path d="M3 30 L12 7 L21 30 M6.5 22 H17.5" />
+            <path d="M19.5 7.5 L23.5 2.5 L27.5 7.5" />
         </svg>
     );
 }
 
-/** "A" with a down-arrow — decrease subtitle font size. */
+/** "A" with a háček (ˇ) at its top right: decrease subtitle size (Watch View). */
 export function FontDownIcon({ className }: IconProps) {
     return (
-        <svg className={className} viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
-            <text x="4" y="28" fontSize="26" fontFamily="serif" fontWeight="bold">A</text>
-            <path d="M26 14 L22 8 H30 Z" />
+        <svg
+            className={className}
+            viewBox="0 0 32 32"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+        >
+            <path d="M3 30 L12 7 L21 30 M6.5 22 H17.5" />
+            <path d="M19.5 2.5 L23.5 7.5 L27.5 2.5" />
         </svg>
     );
 }

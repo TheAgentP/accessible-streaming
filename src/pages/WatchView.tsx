@@ -1,7 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+    useCallback,
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState,
+    useSyncExternalStore,
+    type CSSProperties,
+    type KeyboardEvent,
+    type SyntheticEvent,
+} from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { MOVIES, type Movie } from "../constants";
-import { PlayIcon, PauseIcon } from "../components/Icons";
+import { PlayIcon, PauseIcon, FontUpIcon, FontDownIcon } from "../components/Icons";
 import AccessibilityModal from "../components/AccessibilityModal";
 import SubtitleSettingsModal, {
     type SubtitleSettingsState,
@@ -14,19 +24,97 @@ import SubtitleSettingsModal, {
 import "./WatchView.css";
 
 /*
- * WatchView – the full-screen video player at /watch/:id.
+ * WatchView: the full-screen video player at /watch/:id, built to the 16:9
+ * "Watch View" mockup (sizes in rem = 1% of window width, so it looks the same
+ * at 1920x1080 and 3840x2160):
+ *   • Top bar (dark band): BACK, and A^ / Aˇ on the right (NEXT EPISODE
+ *     left out: movies only for now)
+ *   • Subtitle line (up to 90% of the screen wide); its [A^] [Aˇ] size
+ *     buttons sit at the right of the top bar, above it
+ *   • Play bar (dark band): pill play/pause button + scrubber
+ *   • Bottom row: HELP, BACK 15 SECONDS, FORWARD 15 SECONDS, SUBTITLE SETTINGS
  *
- * Implements the exact design from the mockup:
- *   • Top-left: BACK button
- *   • Top-right: NEXT EPISODE button
- *   • Center: Underlined subtitle sentence in a box + [A^] and [Aˇ] size buttons
- *   • Player row: Rounded pill Play/Pause button + custom scrubber with rectangular thumb
- *   • Bottom row: HELP (opens accessibility options), BACK 15 SECONDS, FORWARD 15 SECONDS, SUBTITLE SETTINGS
+ * Controls auto-hide: while the video plays, they fade out after the viewer
+ * stops moving the mouse (or touching / pressing keys) for HIDE_AFTER_MS, and
+ * come back on the next movement. The subtitle line itself always stays.
  */
 
-const DURATION = 120;
+/** Simulated video length: a feature-length 1 h 35 min. */
+const DURATION = 95 * 60;
 const SKIP = 15;
+/** Arrow keys on the scrubber move this many seconds. */
+const KEY_SEEK = 5;
+/** Idle time before the controls fade out while playing. */
+const HIDE_AFTER_MS = 1500;
+/**
+ * Clicks on the controls only count once they've been visible this long
+ * (a little longer than their 0.3s fade-in). Until then a click just brings
+ * them back, so you can't press a button you can't see yet.
+ */
+const REVEAL_GRACE_MS = 400;
+/**
+ * Subtitle size (A^ / Aˇ), as a multiple of the normal 5.2rem. The max is the
+ * largest size where every subtitle line (all four languages, in the default
+ * Actor font, up to 90% of the screen wide) still fits on two lines, and two
+ * lines still fit between the top bar and the play bar.
+ */
+const SUBTITLE_SIZE = { min: 0.6, max: 1.2, step: 0.1 } as const;
 
+/** h:mm:ss (or m:ss under an hour), for screen readers. */
+function formatTime(totalSeconds: number): string {
+    const s = Math.floor(totalSeconds);
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const sec = String(s % 60).padStart(2, "0");
+    return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
+}
+
+/**
+ * On-screen clock for the time tracker: "00:00" for videos under an hour, or
+ * "0:00:00" when the video is an hour or longer, so both sides line up.
+ */
+function formatClock(seconds: number, total: number): string {
+    const s = Math.floor(seconds);
+    const h = Math.floor(s / 3600);
+    const mm = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
+    const ss = String(s % 60).padStart(2, "0");
+    return total >= 3600 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
+/**
+ * BioRhyme's digits have different widths, so a ticking clock would wobble.
+ * Each digit gets its own fixed-width slot (see .watch-view__digit).
+ */
+function FixedDigits({ text }: { text: string }) {
+    return (
+        <>
+            {text.split("").map((ch, i) =>
+                /\d/.test(ch) ? (
+                    <span key={i} className="watch-view__digit">
+                        {ch}
+                    </span>
+                ) : (
+                    ch
+                ),
+            )}
+        </>
+    );
+}
+
+/*
+ * Sizes are in rem (1% of window width), which fits 16:9 and taller windows.
+ * On windows wider than 16:9 (e.g. 21:9 ultrawide) that would be too tall,
+ * so the controls are zoomed down to fit the height: 1 at 16:9 or taller.
+ */
+function subscribeResize(onChange: () => void) {
+    window.addEventListener("resize", onChange);
+    return () => window.removeEventListener("resize", onChange);
+}
+const getFitScale = () => Math.min(1, (window.innerHeight * 16) / 9 / window.innerWidth);
+const getFitScaleServer = () => 1;
+
+/* Placeholder subtitles: this 2-minute script repeats for the whole video. */
+const SUBTITLE_CYCLE = 120;
 const SUBTITLE_LINES: { start: number; end: number; text: Record<Language, string> }[] = [
     {
         start: 0,
@@ -114,30 +202,26 @@ export default function WatchView() {
     const navigate = useNavigate();
     const { id } = useParams<{ id: string }>();
 
-    // Default to the first movie ("despicable-me") if not specified or matched.
+    // Default to the first movie if the id isn't found.
     const movieIndex = MOVIES.findIndex((m) => m.id === id);
     const movie: Movie = movieIndex >= 0 ? MOVIES[movieIndex] : MOVIES[0];
 
-    // --- Simulated playback state ---
+    // --- Simulated playback ---
     const [playing, setPlaying] = useState(false);
-    const [currentTime, setCurrentTime] = useState(42); // Default to a position mid-way like the mockup
-    const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+    const [currentTime, setCurrentTime] = useState(0);
 
     useEffect(() => {
-        if (playing) {
-            intervalRef.current = setInterval(() => {
-                setCurrentTime((t) => {
-                    if (t >= DURATION) {
-                        setPlaying(false);
-                        return DURATION;
-                    }
-                    return t + 0.25;
-                });
-            }, 250);
-        }
-        return () => {
-            if (intervalRef.current) clearInterval(intervalRef.current);
-        };
+        if (!playing) return;
+        const interval = setInterval(() => {
+            setCurrentTime((t) => {
+                if (t >= DURATION) {
+                    setPlaying(false);
+                    return DURATION;
+                }
+                return t + 0.25;
+            });
+        }, 250);
+        return () => clearInterval(interval);
     }, [playing]);
 
     const togglePlay = () => setPlaying((p) => !p);
@@ -146,136 +230,175 @@ export default function WatchView() {
         setCurrentTime((t) => Math.max(0, Math.min(DURATION, t + delta)));
     }, []);
 
-    const handleScrub = (e: React.ChangeEvent<HTMLInputElement>) => {
-        setCurrentTime(Number(e.target.value));
+    const handleScrubKey = (e: KeyboardEvent<HTMLInputElement>) => {
+        if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+            e.preventDefault();
+            skip(KEY_SEEK);
+        } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+            e.preventDefault();
+            skip(-KEY_SEEK);
+        }
     };
 
-    // --- Subtitle state ---
+    // --- Subtitles ---
     const [subtitleSize, setSubtitleSize] = useState(1);
     const [subtitleSettingsOpen, setSubtitleSettingsOpen] = useState(false);
     const [helpOpen, setHelpOpen] = useState(false);
+    const [subSettings, setSubSettings] = useState<SubtitleSettingsState>(DEFAULT_SUBTITLE_SETTINGS);
 
-    // Subtitle customization options matching the mockup
-    const [subSettings, setSubSettings] = useState<SubtitleSettingsState>({
-        closedCaptions: true,
-        language: "ENGLISH",
-        subtitleColor: "WHITE",
-        subtitleFont: "ACTOR",
-        ccBackground: "WHITE",
-    });
+    const growSubtitle = () =>
+        setSubtitleSize((s) => Math.min(SUBTITLE_SIZE.max, +(s + SUBTITLE_SIZE.step).toFixed(2)));
+    const shrinkSubtitle = () =>
+        setSubtitleSize((s) => Math.max(SUBTITLE_SIZE.min, +(s - SUBTITLE_SIZE.step).toFixed(2)));
 
-    const growSubtitle = () => setSubtitleSize((s) => Math.min(2.2, +(s + 0.15).toFixed(2)));
-    const shrinkSubtitle = () => setSubtitleSize((s) => Math.max(0.6, +(s - 0.15).toFixed(2)));
+    const cycleTime = currentTime % SUBTITLE_CYCLE;
+    const currentSub =
+        SUBTITLE_LINES.find((s) => cycleTime >= s.start && cycleTime < s.end) ?? SUBTITLE_LINES[0];
 
-    const currentSub = SUBTITLE_LINES.find(
-        (s) => currentTime >= s.start && currentTime < s.end,
-    ) ?? SUBTITLE_LINES[0];
-
-    // --- Next episode ---
-    const nextIndex = (movieIndex + 1) % MOVIES.length;
-    const handleNextEpisode = () => {
-        setPlaying(false);
-        setCurrentTime(0);
-        navigate(`/watch/${MOVIES[nextIndex].id}`);
-    };
-
-    const progress = DURATION > 0 ? (currentTime / DURATION) * 100 : 0;
-
-    // Calculate legible text styling based on user selections
     const textColor = SUBTITLE_COLOR_VALUES[subSettings.subtitleColor];
     const bgColor = CC_BACKGROUND_VALUES[subSettings.ccBackground];
+    // White text on the (default) white box would be invisible: use dark text.
     const isBothWhite = subSettings.subtitleColor === "WHITE" && subSettings.ccBackground === "WHITE";
+    const subtitleTextColor = isBothWhite ? "var(--dark)" : textColor;
+
+    // --- Auto-hiding controls ---
+    const rootRef = useRef<HTMLDivElement>(null);
+    const hideTimer = useRef<number | undefined>(undefined);
+    const [recentlyActive, setRecentlyActive] = useState(true);
+
+    useEffect(() => {
+        const scheduleHide = () => {
+            window.clearTimeout(hideTimer.current);
+            // Hides even if the pointer is resting on a control (e.g. right
+            // after clicking FORWARD 15 SECONDS); moving it brings them back.
+            hideTimer.current = window.setTimeout(() => setRecentlyActive(false), HIDE_AFTER_MS);
+        };
+        const wake = () => {
+            setRecentlyActive(true);
+            scheduleHide();
+        };
+
+        scheduleHide();
+        const events = ["mousemove", "pointerdown", "touchstart", "keydown", "wheel"] as const;
+        events.forEach((type) => window.addEventListener(type, wake, { passive: true }));
+        return () => {
+            window.clearTimeout(hideTimer.current);
+            events.forEach((type) => window.removeEventListener(type, wake));
+        };
+    }, []);
+
+    // Controls stay up while paused or while a settings pop-up is open.
+    const controlsVisible = recentlyActive || !playing || subtitleSettingsOpen || helpOpen;
+
+    // When the controls last went from hidden to visible.
+    const shownAt = useRef(0);
+    const wasVisible = useRef(true);
+    useLayoutEffect(() => {
+        if (controlsVisible && !wasVisible.current) shownAt.current = performance.now();
+        wasVisible.current = controlsVisible;
+    }, [controlsVisible]);
+
+    // Swallow mouse / touch presses on controls that are hidden or still fading
+    // in. Keyboard presses (focus is visible) and pop-ups aren't affected.
+    const guardHiddenPress = (e: SyntheticEvent) => {
+        const fromKeyboard = e.type === "click" && (e.nativeEvent as MouseEvent).detail === 0;
+        const justShown = performance.now() - shownAt.current < REVEAL_GRACE_MS;
+        if (!fromKeyboard && (!controlsVisible || justShown)) {
+            // Blocks the press itself (button click, scrubber drag)...
+            e.preventDefault();
+            // ...but lets pointerdown carry on to the window, where it wakes
+            // the controls up.
+            if (e.type === "click") e.stopPropagation();
+        }
+    };
+
+    const fitScale = useSyncExternalStore(subscribeResize, getFitScale, getFitScaleServer);
+
+    // Scrubber fill ends at the thumb's centre (0..1 position along the track)
+    const scrubStyle = { "--p": DURATION > 0 ? currentTime / DURATION : 0 } as CSSProperties;
 
     return (
-        <div className="watch-view" role="region" aria-label={`Watching: ${movie.title}`}>
-            {/* Background poster simulating video frame */}
-            <img
-                className="watch-view__bg"
-                src={movie.image}
-                alt=""
-                aria-hidden="true"
-            />
+        <div
+            ref={rootRef}
+            className={`watch-view${controlsVisible ? "" : " watch-view--idle"}`}
+            role="region"
+            aria-label={`Watching: ${movie.title}`}
+        >
+            {/* Movie image standing in for the video frame */}
+            <img className="watch-view__bg" src={movie.image} alt="" aria-hidden="true" />
 
-            {/* Overlay with UI controls matching the mockup */}
-            <div className="watch-view__overlay">
-                {/* Top Bar */}
-                <header className="watch-view__top">
+            <div
+                className="watch-view__overlay"
+                style={{ zoom: fitScale }}
+                onPointerDownCapture={guardHiddenPress}
+                onClickCapture={guardHiddenPress}
+            >
+                <header className="watch-view__top" data-autohide>
                     <button
                         type="button"
-                        className="watch-view__btn watch-view__btn--back"
+                        className="watch-view__btn watch-view__btn--top"
                         onClick={() => navigate(-1)}
-                        aria-label="Back"
                     >
                         BACK
                     </button>
-                    <button
-                        type="button"
-                        className="watch-view__btn watch-view__btn--next-ep"
-                        onClick={handleNextEpisode}
-                        aria-label="Next episode"
-                    >
-                        NEXT EPISODE
-                    </button>
+                    {/* NEXT EPISODE removed for now: the catalogue only has movies */}
+                    {/* Subtitle size buttons sit up here, above the subtitles, so the
+                        subtitle line can use up to 90% of the screen width */}
+                    {subSettings.closedCaptions && (
+                        <div className="watch-view__font-btns">
+                            <button
+                                type="button"
+                                className="watch-view__btn watch-view__font-btn"
+                                aria-label="Increase subtitle size"
+                                disabled={subtitleSize >= SUBTITLE_SIZE.max}
+                                onClick={growSubtitle}
+                            >
+                                <FontUpIcon className="watch-view__font-icon" />
+                            </button>
+                            <button
+                                type="button"
+                                className="watch-view__btn watch-view__font-btn"
+                                aria-label="Decrease subtitle size"
+                                disabled={subtitleSize <= SUBTITLE_SIZE.min}
+                                onClick={shrinkSubtitle}
+                            >
+                                <FontDownIcon className="watch-view__font-icon" />
+                            </button>
+                        </div>
+                    )}
                 </header>
 
-                {/* Subtitle Display & Font Size Buttons */}
-                {subSettings.closedCaptions && (
-                    <div className="watch-view__subtitle-area">
-                        <div
-                            className="watch-view__subtitle-box"
-                            style={{
-                                backgroundColor: bgColor,
-                            }}
-                        >
-                            <span
-                                className="watch-view__subtitle-text"
-                                style={{
-                                    fontSize: `calc(3.2rem * ${subtitleSize})`,
-                                    color: isBothWhite ? "var(--dark)" : textColor,
-                                    fontFamily: SUBTITLE_FONT_VALUES[subSettings.subtitleFont],
-                                    textDecorationColor: isBothWhite ? "var(--dark)" : textColor,
-                                    textShadow:
-                                        !isBothWhite && subSettings.ccBackground === "TRANSPARENT"
-                                            ? "0 0.1rem 0.3rem rgba(0,0,0,0.9)"
-                                            : "none",
-                                }}
-                                aria-live="polite"
-                            >
-                                {currentSub.text[subSettings.language]}
-                            </span>
+                <div className="watch-view__middle">
+                    {subSettings.closedCaptions && (
+                        <div className="watch-view__subtitle-area">
+                            <div className="watch-view__subtitle-box" style={{ backgroundColor: bgColor }}>
+                                <span
+                                    className="watch-view__subtitle-text"
+                                    style={{
+                                        fontSize: `calc(5.2rem * ${subtitleSize})`,
+                                        color: subtitleTextColor,
+                                        textDecorationColor: subtitleTextColor,
+                                        fontFamily: SUBTITLE_FONT_VALUES[subSettings.subtitleFont],
+                                        textShadow:
+                                            subSettings.ccBackground === "TRANSPARENT"
+                                                ? "0 0.1rem 0.3rem rgba(0, 0, 0, 0.9)"
+                                                : "none",
+                                    }}
+                                    aria-live="polite"
+                                >
+                                    {currentSub.text[subSettings.language]}
+                                </span>
+                            </div>
                         </div>
-                        <button
-                            type="button"
-                            className="watch-view__font-btn"
-                            aria-label="Increase subtitle size"
-                            title="Increase subtitle size"
-                            onClick={growSubtitle}
-                        >
-                            <span className="watch-view__font-glyph">
-                                A<sup className="watch-view__font-sup">^</sup>
-                            </span>
-                        </button>
-                        <button
-                            type="button"
-                            className="watch-view__font-btn"
-                            aria-label="Decrease subtitle size"
-                            title="Decrease subtitle size"
-                            onClick={shrinkSubtitle}
-                        >
-                            <span className="watch-view__font-glyph">
-                                A<sup className="watch-view__font-sup">ˇ</sup>
-                            </span>
-                        </button>
-                    </div>
-                )}
+                    )}
+                </div>
 
-                {/* Bottom Player Section */}
-                <div className="watch-view__bottom-section">
-                    {/* Scrubber & Play Bar */}
+                {/* Play bar + bottom row share one dark band down to the screen edge */}
+                <div className="watch-view__controls" data-autohide>
                     <div className="watch-view__playbar">
                         <button
                             type="button"
-                            className="watch-view__play-btn"
+                            className="watch-view__btn watch-view__play-btn"
                             aria-label={playing ? "Pause" : "Play"}
                             onClick={togglePlay}
                         >
@@ -285,86 +408,81 @@ export default function WatchView() {
                                 <PlayIcon className="watch-view__play-icon" />
                             )}
                         </button>
-
-                        <div className="watch-view__scrubber-container">
-                            <input
-                                type="range"
-                                className="watch-view__scrubber"
-                                min={0}
-                                max={DURATION}
-                                step={0.25}
-                                value={currentTime}
-                                onChange={handleScrub}
-                                aria-label="Seek video position"
-                                aria-valuetext={`${Math.floor(currentTime)} seconds of ${DURATION}`}
-                                style={
-                                    {
-                                        "--progress": `${progress}%`,
-                                    } as React.CSSProperties
-                                }
-                            />
-                        </div>
+                        <input
+                            type="range"
+                            className="watch-view__scrubber"
+                            min={0}
+                            max={DURATION}
+                            step="any"
+                            value={currentTime}
+                            onChange={(e) => setCurrentTime(Number(e.target.value))}
+                            onKeyDown={handleScrubKey}
+                            aria-label="Video position"
+                            aria-valuetext={`${formatTime(currentTime)} of ${formatTime(DURATION)}`}
+                            style={scrubStyle}
+                        />
+                        {/* Elapsed / total. Screen readers get the same from the
+                            scrubber's value, so this copy is hidden from them. */}
+                        <span className="watch-view__time" aria-hidden="true">
+                            <FixedDigits text={formatClock(currentTime, DURATION)} />
+                            <span className="watch-view__time-sep">/</span>
+                            <FixedDigits text={formatClock(DURATION, DURATION)} />
+                        </span>
                     </div>
 
-                    {/* Bottom Action Buttons */}
                     <div className="watch-view__bottom-row">
                         <button
                             type="button"
                             className="watch-view__btn watch-view__btn--help"
                             aria-haspopup="dialog"
                             onClick={() => setHelpOpen(true)}
-                            aria-label="Help and Accessibility Settings"
                         >
-                            HELP
+                            <span className="watch-view__fit-label">HELP</span>
                         </button>
                         <div className="watch-view__bottom-actions">
                             <button
                                 type="button"
-                                className="watch-view__btn watch-view__btn--action"
+                                className="watch-view__btn watch-view__btn--action watch-view__btn--back15"
                                 onClick={() => skip(-SKIP)}
-                                aria-label="Back 15 seconds"
                             >
-                                <span>BACK 15</span>
-                                <span>SECONDS</span>
+                                <span className="watch-view__fit-label">BACK 15</span>
+                                <span className="watch-view__fit-label">SECONDS</span>
                             </button>
                             <button
                                 type="button"
-                                className="watch-view__btn watch-view__btn--action"
+                                className="watch-view__btn watch-view__btn--action watch-view__btn--fwd15"
                                 onClick={() => skip(SKIP)}
-                                aria-label="Forward 15 seconds"
                             >
-                                <span>FORWARD 15</span>
-                                <span>SECONDS</span>
+                                <span className="watch-view__fit-label">FORWARD 15</span>
+                                <span className="watch-view__fit-label">SECONDS</span>
                             </button>
                             <button
                                 type="button"
-                                className="watch-view__btn watch-view__btn--action"
+                                className="watch-view__btn watch-view__btn--action watch-view__btn--subs"
                                 aria-haspopup="dialog"
                                 onClick={() => setSubtitleSettingsOpen(true)}
-                                aria-label="Subtitle settings"
                             >
-                                <span>SUBTITLE</span>
-                                <span>SETTINGS</span>
+                                <span className="watch-view__fit-label">SUBTITLE</span>
+                                <span className="watch-view__fit-label">SETTINGS</span>
                             </button>
                         </div>
                     </div>
                 </div>
-
-                {/* Subtitle Settings Dialog */}
-                <SubtitleSettingsModal
-                    open={subtitleSettingsOpen}
-                    onClose={() => setSubtitleSettingsOpen(false)}
-                    settings={subSettings}
-                    onChange={(key, val) => setSubSettings((s) => ({ ...s, [key]: val }))}
-                    onReset={() => {
-                        setSubSettings(DEFAULT_SUBTITLE_SETTINGS);
-                        setSubtitleSize(1);
-                    }}
-                />
-
-                {/* Accessibility Settings Modal triggered by HELP */}
-                <AccessibilityModal open={helpOpen} onClose={() => setHelpOpen(false)} />
             </div>
+
+            <SubtitleSettingsModal
+                open={subtitleSettingsOpen}
+                onClose={() => setSubtitleSettingsOpen(false)}
+                settings={subSettings}
+                onChange={(key, val) => setSubSettings((s) => ({ ...s, [key]: val }))}
+                onReset={() => {
+                    setSubSettings(DEFAULT_SUBTITLE_SETTINGS);
+                    setSubtitleSize(1);
+                }}
+            />
+
+            {/* HELP opens the accessibility settings */}
+            <AccessibilityModal open={helpOpen} onClose={() => setHelpOpen(false)} />
         </div>
     );
 }

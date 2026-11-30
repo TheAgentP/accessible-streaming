@@ -1,337 +1,331 @@
-/* WatchView – video player view matching the 16:9 design mockup.
-   All measurements in rem (1rem = 1% window width). */
+/*
+ * WatchView: video player, built to the 16:9 "Watch View" mockup.
+ * Sizes are in rem (1rem = 1% of window width), measured from the mockup, so
+ * it matches at 1920x1080 and 3840x2160. Vertically the top bar sticks to the
+ * top and the subtitle / play bar / bottom row stack up from the bottom, so
+ * other window shapes just change the empty space in the middle.
+ */
 
 .watch-view {
+    /* Dark bands behind the top bar and the play bar */
+    --watch-scrim: rgba(7, 31, 53, 0.35);
+
     position: relative;
     width: 100vw;
     height: 100svh;
     overflow: hidden;
     background: #000;
+    font-family: var(--display);
 }
 
-/* Background poster image simulating video */
+/* Movie image standing in for the video */
 .watch-view__bg {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: center;
 }
 
-/* Fullscreen UI overlay */
 .watch-view__overlay {
     position: absolute;
     inset: 0;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    padding: 1.8rem 2.2rem;
     box-sizing: border-box;
-    z-index: 2;
 }
 
-/* Shared button style matching the mockup's light translucent buttons */
+/* ---------- Auto-hide ----------
+   While playing, controls ([data-autohide]) fade out when the viewer is idle
+   and come back on the next mouse move, touch or key press. Hidden controls
+   can't be clicked; the cursor is hidden too, like other video players. */
+.watch-view [data-autohide] {
+    transition: opacity 0.3s ease;
+}
+
+.watch-view--idle [data-autohide] {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.watch-view--idle {
+    cursor: none;
+}
+
+/* When the controls hide, the subtitle line slides down to sit near the
+   bottom of the screen, centred, like other players (instead of floating
+   where the controls were).
+   Down: it moves from above the play bar + bottom row to 4rem from the
+   bottom. Those heights grow with Button Size (the play button is 8rem and
+   the bottom row 12rem at normal size), hence the --button-scale terms.
+   (The A^ / Aˇ buttons live in the top bar, so it's already centred.) */
+.watch-view__subtitle-area {
+    transition: transform 0.3s ease;
+}
+
+.watch-view--idle .watch-view__subtitle-area {
+    transform: translateY(calc(2.9rem + 20rem * var(--button-scale, 1)));
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .watch-view [data-autohide],
+    .watch-view__subtitle-area {
+        transition: none;
+    }
+}
+
+/* ---------- Shared button: 80% white, no border (per the mockup) ---------- */
 .watch-view__btn {
-    background: rgba(238, 242, 246, 0.88);
-    border: 0.2rem solid var(--dark);
-    border-radius: 0.3rem;
+    background: var(--header-btn);
     color: var(--dark);
+    border: none;
+    border-radius: 0.3rem;
     font-family: var(--display);
-    cursor: pointer;
+    line-height: 1;
+    padding: 0 1.1rem;
     box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    white-space: nowrap;
+    cursor: pointer;
     zoom: var(--button-scale, 1);
 }
 
 .watch-view__btn:hover {
-    background: rgba(255, 255, 255, 0.96);
-    box-shadow:
-        0 0 0 0.25rem var(--dark),
-        0 0 0 0.5rem #fff;
+    background: var(--header-btn-hover);
 }
 
-/* ---------- Top bar (BACK / NEXT EPISODE) ---------- */
+/* ---------- Top bar: BACK / NEXT EPISODE ---------- */
 .watch-view__top {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    width: 100%;
+    padding: 1.2rem 1rem;
+    background: var(--watch-scrim);
 }
 
-.watch-view__btn--back {
-    font-size: 3.8rem;
-    padding: 0.5rem 2rem;
-    line-height: 1.2;
+.watch-view__btn--top {
+    height: 7.8rem;
+    font-size: 5rem;
 }
 
-.watch-view__btn--next-ep {
-    font-size: 3.8rem;
-    padding: 0.5rem 2rem;
-    line-height: 1.2;
+/* ---------- Subtitle line + size buttons ---------- */
+.watch-view__middle {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 2rem;
 }
 
-/* ---------- Subtitle area (centered) ---------- */
+/* Subtitles can be up to 90% of the screen width */
 .watch-view__subtitle-area {
     display: flex;
-    align-items: center;
     justify-content: center;
-    gap: 1.2rem;
-    padding: 0 4rem;
-    transform: translateY(2rem); /* sits nicely in lower-middle over the video */
+    max-width: 90%;
 }
 
 .watch-view__subtitle-box {
-    background: rgba(238, 242, 246, 0.88);
-    border: 0.15rem solid rgba(7, 31, 53, 0.35);
+    min-height: 7.6rem;
+    padding: 0.8rem 1.6rem;
+    box-sizing: border-box;
     border-radius: 0.3rem;
-    padding: 0.6rem 2rem;
     display: flex;
     align-items: center;
-    max-width: 65%;
 }
 
+/* Long lines wrap (centred) rather than being cut off */
 .watch-view__subtitle-text {
-    color: var(--dark);
-    font-family: var(--display);
-    font-weight: 500;
-    line-height: 1.2;
+    line-height: 1.25;
+    text-align: center;
     text-decoration: underline;
-    text-decoration-thickness: 0.22rem;
-    text-underline-offset: 0.4rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    text-decoration-thickness: 0.2rem;
+    text-underline-offset: 0.5rem;
+}
+
+/* A^ / Aˇ: right side of the top bar */
+.watch-view__font-btns {
+    display: flex;
+    gap: 1.5rem;
+    flex: 0 0 auto;
+}
+
+.watch-view__font-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
 }
 
 .watch-view__font-btn {
-    background: rgba(238, 242, 246, 0.88);
-    border: 0.15rem solid rgba(7, 31, 53, 0.35);
-    border-radius: 0.3rem;
-    color: var(--dark);
-    width: 6.8rem;
-    height: 6.8rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    font-family: var(--display);
-    font-size: 4rem;
-    font-weight: 600;
-    box-sizing: border-box;
-    zoom: var(--button-scale, 1);
+    width: 7.7rem;
+    height: 7.7rem;
+    padding: 0;
 }
 
-.watch-view__font-btn:hover {
-    background: rgba(255, 255, 255, 0.96);
-    box-shadow:
-        0 0 0 0.25rem var(--dark),
-        0 0 0 0.5rem #fff;
+.watch-view__font-icon {
+    width: 5.4rem;
+    height: 5.4rem;
 }
 
-.watch-view__font-glyph {
-    position: relative;
-    display: inline-flex;
-    align-items: baseline;
-    line-height: 1;
+/* ---------- Lower controls: one dark band (#071F35 at 35%) behind the
+   play bar and the bottom row, down to the bottom edge of the screen ---------- */
+.watch-view__controls {
+    background: var(--watch-scrim);
+    padding-bottom: 1.7rem;
 }
 
-.watch-view__font-sup {
-    font-size: 0.65em;
-    font-weight: bold;
-    margin-left: 0.1em;
-    vertical-align: super;
-}
-
-/* ---------- Bottom section (Playbar + Actions) ---------- */
-.watch-view__bottom-section {
-    display: flex;
-    flex-direction: column;
-    gap: 1.2rem;
-    width: 100%;
-}
-
-/* Play button + scrubber row */
+/* ---------- Play bar: play/pause pill + scrubber ---------- */
 .watch-view__playbar {
     display: flex;
     align-items: center;
-    gap: 1.4rem;
-    width: 100%;
+    gap: 1.9rem;
+    padding: 0.8rem 1.9rem;
 }
 
 .watch-view__play-btn {
-    flex: 0 0 14rem;
-    width: 14rem;
-    height: 7.2rem;
-    background: rgba(238, 242, 246, 0.88);
-    border: 0.15rem solid rgba(7, 31, 53, 0.35);
-    border-radius: 9999px; /* Rounded pill shape from the mockup */
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    color: var(--dark);
-    zoom: var(--button-scale, 1);
-    box-sizing: border-box;
-}
-
-.watch-view__play-btn:hover {
-    background: rgba(255, 255, 255, 0.96);
-    box-shadow:
-        0 0 0 0.25rem var(--dark),
-        0 0 0 0.5rem #fff;
+    flex: 0 0 auto;
+    width: 15.7rem;
+    height: 8rem;
+    padding: 0;
+    border-radius: 4rem; /* pill */
 }
 
 .watch-view__play-icon {
-    width: 4rem;
-    height: 4rem;
-    fill: var(--dark);
+    width: 4.6rem;
+    height: 4.6rem;
 }
 
-/* Scrubber container */
-.watch-view__scrubber-container {
-    flex: 1;
-    min-width: 0;
+/* Elapsed / total time, to the right of the scrubber. A light
+   pill like the buttons, so it stays readable over bright video. Digits are
+   fixed-width (.watch-view__digit) so the scrubber doesn't shift as the time ticks. Reading text,
+   so it follows the Font Size setting. */
+.watch-view__time {
+    flex: 0 0 auto;
+    height: 5.4rem;
+    padding: 0 1.4rem;
+    box-sizing: border-box;
     display: flex;
     align-items: center;
+    border-radius: 0.3rem;
+    background: var(--header-btn);
+    color: var(--dark);
+    font-size: calc(3.1rem * var(--font-scale, 1));
+    white-space: nowrap;
 }
 
+.watch-view__time-sep {
+    padding: 0 0.35em;
+}
+
+/* Fixed slot per digit: BioRhyme's widest digit ("0") is 0.69em */
+.watch-view__digit {
+    display: inline-block;
+    width: 0.7em;
+    text-align: center;
+}
+
+/* Thick track: played part dark blue, rest light blue; the fill ends at the
+   middle of the thumb (--p = 0..1 is set from the component). */
 .watch-view__scrubber {
-    -webkit-appearance: none;
+    --thumb-w: 13.1rem;
+    --fill: calc(var(--thumb-w) / 2 + (100% - var(--thumb-w)) * var(--p, 0));
+
+    flex: 1;
+    min-width: 0;
+    height: 5.4rem;
+    margin: 0;
     appearance: none;
-    width: 100%;
-    height: 4.8rem; /* Thick track matching mockup */
-    border-radius: 0.2rem;
-    outline: none;
-    cursor: pointer;
-    border: 0.15rem solid rgba(7, 31, 53, 0.5);
+    border: 0.2rem solid var(--dark);
+    border-radius: 0.3rem;
     background: linear-gradient(
         to right,
-        #153653 0%,
-        #153653 var(--progress, 0%),
-        #8fa7bc var(--progress, 0%),
-        #8fa7bc 100%
+        var(--dark-2) 0,
+        var(--dark-2) var(--fill),
+        var(--light-2) var(--fill),
+        var(--light-2) 100%
     );
+    cursor: pointer;
 }
 
-/* Custom rounded-rectangle scrubber thumb */
 .watch-view__scrubber::-webkit-slider-thumb {
-    -webkit-appearance: none;
     appearance: none;
-    width: 8.5rem;
-    height: 6.2rem;
-    border-radius: 1.2rem;
-    background: #0b233a;
+    width: var(--thumb-w);
+    height: 6.5rem;
+    border-radius: 1.4rem;
+    background: var(--dark);
     border: none;
-    cursor: pointer;
-    box-shadow: 0 0.2rem 0.6rem rgba(0, 0, 0, 0.4);
 }
 
 .watch-view__scrubber::-moz-range-thumb {
-    width: 8.5rem;
-    height: 6.2rem;
-    border-radius: 1.2rem;
-    background: #0b233a;
+    width: var(--thumb-w);
+    height: 6.5rem;
+    border-radius: 1.4rem;
+    background: var(--dark);
     border: none;
-    cursor: pointer;
-    box-shadow: 0 0.2rem 0.6rem rgba(0, 0, 0, 0.4);
 }
 
-/* Bottom row: HELP on left + 3 actions spanning remaining width */
+/* ---------- Bottom row: HELP + three actions ----------
+   At normal size this row already spans the whole screen, so these buttons
+   don't use `zoom` like the others (that pushed them off screen). Instead,
+   Button Size makes them taller, and each label grows with it only as far as
+   its widest line still fits the button's width (--fit, in cqi = % of the
+   button's width). Widths are the mockup's, in proportion. */
 .watch-view__bottom-row {
     display: flex;
-    align-items: stretch;
-    gap: 1.4rem;
-    width: 100%;
+    align-items: center;
+    gap: 1.7rem;
+    padding: 1.6rem 1rem 0 1.2rem;
 }
 
+.watch-view__btn--help,
+.watch-view__btn--action {
+    zoom: 1;
+    container-type: inline-size;
+    min-width: 0;
+}
+
+.watch-view__fit-label {
+    font-size: min(calc(var(--label-size) * var(--button-scale, 1)), var(--fit));
+    line-height: 1.2;
+}
+
+/* HELP: "HELP" is 3.18em wide */
 .watch-view__btn--help {
-    flex: 0 0 14rem;
-    width: 14rem;
-    height: 7.6rem;
-    font-size: 3.2rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    line-height: 1;
+    --label-size: 4.3rem;
+    --fit: 31cqi;
+    flex: 0 0 auto;
+    width: 15.3rem;
+    height: calc(6.6rem * var(--button-scale, 1));
+    padding: 0 0.5rem;
 }
 
 .watch-view__bottom-actions {
     flex: 1;
+    min-width: 0;
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 1.4rem;
+    grid-template-columns: 23.2fr 29.8fr 24.6fr;
+    gap: 1.7rem;
 }
 
 .watch-view__btn--action {
-    height: 7.6rem;
-    font-size: 2.8rem;
-    line-height: 1.15;
-    display: flex;
+    --label-size: 3.8rem;
+    height: calc(12rem * var(--button-scale, 1));
+    padding: 0 0.9rem;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 0.4rem 1rem;
+    gap: 1rem;
 }
 
-/* ---------- Subtitle Settings & Help Modals ---------- */
-.watch-view__modal {
-    position: absolute;
-    bottom: 12rem;
-    right: 2.5rem;
-    background: rgba(7, 31, 53, 0.94);
-    color: var(--light);
-    padding: 2.4rem 2.8rem;
-    border: 0.2rem solid var(--light-2);
-    border-radius: 0.6rem;
-    display: flex;
-    flex-direction: column;
-    gap: 1.6rem;
-    min-width: 34rem;
-    max-width: 45rem;
-    z-index: 10;
-    box-shadow: 0 0.6rem 2.5rem rgba(0, 0, 0, 0.6);
+/* Widest line per button, in em: SECONDS 5.49, FORWARD 15 7.22, SETTINGS 5.87 */
+.watch-view__btn--back15 {
+    --fit: 17.9cqi;
 }
 
-.watch-view__modal-title {
-    font-size: calc(3rem * var(--font-scale, 1));
-    margin: 0;
-    color: var(--light);
-    border-bottom: 0.15rem solid var(--mid);
-    padding-bottom: 0.8rem;
+.watch-view__btn--fwd15 {
+    --fit: 13.6cqi;
 }
 
-.watch-view__modal-text {
-    font-size: calc(2rem * var(--font-scale, 1));
-    line-height: 1.4;
-    margin: 0;
-}
-
-.watch-view__modal-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1.4rem;
-    font-size: calc(2.2rem * var(--font-scale, 1));
-}
-
-.watch-view__modal-row input[type="checkbox"] {
-    width: 2.6rem;
-    height: 2.6rem;
-    accent-color: var(--light-2);
-    cursor: pointer;
-}
-
-.watch-view__modal-row input[type="range"] {
-    flex: 1;
-    min-width: 12rem;
-    accent-color: var(--light-2);
-    cursor: pointer;
-}
-
-.watch-view__modal-close {
-    font-size: 2.6rem;
-    align-self: flex-end;
-    padding: 0.4rem 1.6rem;
-    margin-top: 0.6rem;
+.watch-view__btn--subs {
+    --fit: 16.8cqi;
 }
