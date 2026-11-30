@@ -104,12 +104,59 @@
 }
 
 /* ---------- Top bar: BACK / NEXT EPISODE ---------- */
+/* BACK | title | A^ Aˇ. A grid so the title stays centred in its own
+   column, and BACK / the A buttons always keep their full size (the title
+   column gets whatever is left, never less than 0). */
 .watch-view__top {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 2rem;
     padding: 1.2rem 1rem;
     background: var(--watch-scrim);
+}
+
+.watch-view__top > .watch-view__btn--top {
+    grid-column: 1;
+}
+
+.watch-view__top > .watch-view__font-btns {
+    grid-column: 3;
+}
+
+/*
+ * Movie title: a plate the same height as the buttons beside it, so it sits
+ * in the row like they do, but clearly not one of them (dark navy with white
+ * text vs. the light buttons; no hover, normal cursor), so nobody tries to
+ * press it. Its text follows Font Size; the plate stays the height of the
+ * buttons (which follow Button Size), and the text is capped to fit inside
+ * it, so no combination of settings makes the top bar taller.
+ * One line; a title too long for the space ends in "…" on screen, and screen
+ * readers still get the whole title.
+ */
+.watch-view__title {
+    grid-column: 2;
+    justify-self: center;
+    align-self: center;
+    max-width: 100%;
+    box-sizing: border-box;
+    /* same height as BACK / A^ Aˇ (7.8rem, zoomed by Button Size) */
+    height: calc(7.8rem * var(--button-scale, 1));
+    margin: 0;
+    padding: 0 2.4rem;
+    border-radius: 0.3rem;
+    background: rgba(7, 31, 53, 0.85);
+    color: #fff;
+    font-family: var(--display);
+    font-weight: 700;
+    /* Follows Font Size, never too big for the plate */
+    font-size: min(calc(3.6rem * var(--font-scale, 1)), calc(5.2rem * var(--button-scale, 1)));
+    line-height: calc(7.8rem * var(--button-scale, 1));
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: default;
 }
 
 .watch-view__btn--top {

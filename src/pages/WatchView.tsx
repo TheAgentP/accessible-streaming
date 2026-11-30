@@ -10,7 +10,7 @@ import {
     type SyntheticEvent,
 } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { MOVIES, type Movie } from "../constants";
+import { MOVIES, movieHeading, type Movie } from "../constants";
 import { PlayIcon, PauseIcon, FontUpIcon, FontDownIcon } from "../components/Icons";
 import AccessibilityModal from "../components/AccessibilityModal";
 import SubtitleSettingsModal, {
@@ -31,7 +31,7 @@ import "./WatchView.css";
  * WatchView: the full-screen video player at /watch/:id, built to the 16:9
  * "Watch View" mockup (sizes in rem = 1% of window width, so it looks the same
  * at 1920x1080 and 3840x2160):
- *   • Top bar (dark band): BACK, and A^ / Aˇ on the right (NEXT EPISODE
+ *   • Top bar (dark band): BACK, the movie title, and A^ / Aˇ on the right (NEXT EPISODE
  *     left out: movies only for now)
  *   • Subtitle line (up to 90% of the screen wide); its [A^] [Aˇ] size
  *     buttons sit at the right of the top bar, above it
@@ -456,6 +456,8 @@ export default function WatchView() {
                         BACK
                     </button>
                     {/* NEXT EPISODE removed for now: the catalogue only has movies */}
+                    {/* Movie title, between BACK and the subtitle size buttons */}
+                    <h1 className="watch-view__title">{movieHeading(movie)}</h1>
                     {/* Subtitle size buttons sit up here, above the subtitles, so the
                         subtitle line can use up to 90% of the screen width */}
                     {subSettings.closedCaptions && (
