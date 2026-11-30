@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { BRIGHTNESS, BUTTON_SIZE, CONTRAST, FONT_SIZE, SENSITIVITY, useAccessibility } from "../accessibility/settings";
+import { BRIGHTNESS, CONTRAST, SENSITIVITY, useAccessibility } from "../accessibility/settings";
 import { MinusIcon, PlusIcon } from "./Icons";
 import Scrollbar from "./Scrollbar";
+import AdjustSizeScreen, { type AdjustableSetting } from "./AdjustSizeScreen";
 import "./AccessibilityModal.css";
 
 type Props = {
@@ -13,6 +14,7 @@ type Props = {
 // Settings live in AccessibilityProvider so they apply app-wide and persist.
 // Currently applied: FONT SIZE (page text + these labels), CONTRAST, BUTTON SIZE,
 // BRIGHTNESS and NARRATOR MODE. The rest are stored but not yet applied.
+// FONT SIZE and BUTTON SIZE are changed on the AdjustSizeScreen (ADJUST).
 export default function AccessibilityModal({ open, onClose }: Props) {
     const dialogRef = useRef<HTMLDialogElement>(null);
     const bodyRef = useRef<HTMLDivElement>(null);
@@ -39,14 +41,25 @@ export default function AccessibilityModal({ open, onClose }: Props) {
     const { settings, update, reset } = useAccessibility();
     const { fontSize, buttonSize, contrast, brightness, narrator, sensitivity } = settings;
 
-    const changeFontSize = (delta: number) =>
-        update("fontSize", Math.min(FONT_SIZE.max, Math.max(FONT_SIZE.min, fontSize + delta)));
-
-    const changeButtonSize = (delta: number) =>
-        update(
-            "buttonSize",
-            Math.min(BUTTON_SIZE.max, Math.max(BUTTON_SIZE.min, buttonSize + delta)),
-        );
+    /*
+     * FONT SIZE / BUTTON SIZE are changed on their own full-screen adjust
+     * screen (ADJUST button), so the whole page can be previewed live. While
+     * it's up, this pop-up stays open but hidden; afterwards focus goes back
+     * to the ADJUST button that opened it.
+     */
+    const [adjusting, setAdjusting] = useState<AdjustableSetting | null>(null);
+    const adjustButtons = useRef<Partial<Record<AdjustableSetting, HTMLButtonElement | null>>>({});
+    const lastAdjusted = useRef<AdjustableSetting | null>(null);
+    const startAdjusting = (setting: AdjustableSetting) => {
+        lastAdjusted.current = setting;
+        setAdjusting(setting);
+    };
+    useEffect(() => {
+        if (adjusting === null && lastAdjusted.current) {
+            adjustButtons.current[lastAdjusted.current]?.focus();
+            lastAdjusted.current = null;
+        }
+    }, [adjusting]);
 
     const changeSensitivity = (delta: number) =>
         update("sensitivity", Math.min(SENSITIVITY.max, Math.max(SENSITIVITY.min, sensitivity + delta)));
@@ -67,6 +80,7 @@ export default function AccessibilityModal({ open, onClose }: Props) {
 
     const handleClose = () => {
         setConfirmReset(false);
+        setAdjusting(null);
         onClose();
     };
 
@@ -91,9 +105,13 @@ export default function AccessibilityModal({ open, onClose }: Props) {
     return createPortal(
         <dialog
             ref={dialogRef}
-            className="a11y-modal"
+            className={`a11y-modal${adjusting ? " a11y-modal--hidden" : ""}`}
             aria-labelledby="a11y-modal-title"
-            onClose={handleClose}
+            // Only this dialog's own close: the adjust screen is a dialog too, and
+            // React passes its close event up to here through the component tree.
+            onClose={(e) => {
+                if (e.target === e.currentTarget) handleClose();
+            }}
         >
             <div className="a11y-modal__header">
                 <h2 id="a11y-modal-title" className="visually-hidden">
@@ -142,24 +160,20 @@ export default function AccessibilityModal({ open, onClose }: Props) {
                             tabIndex={0}
                         >
                             <div className="a11y-row">
-                                <button
-                                    type="button"
-                                    className="a11y-step"
-                                    aria-label="Decrease font size"
-                                    {...limit(fontSize <= FONT_SIZE.min, () => changeFontSize(-FONT_SIZE.step))}
-                                >
-                                    LESS <MinusIcon className="a11y-step__icon" />
-                                </button>
-                                <span className="a11y-row__label" aria-live="polite">
+                                <span className="a11y-row__label a11y-row__label--start">
                                     FONT SIZE: {fontSize}
                                 </span>
                                 <button
+                                    ref={(el) => {
+                                        adjustButtons.current.fontSize = el;
+                                    }}
                                     type="button"
-                                    className="a11y-step"
-                                    aria-label="Increase font size"
-                                    {...limit(fontSize >= FONT_SIZE.max, () => changeFontSize(FONT_SIZE.step))}
+                                    className="a11y-toggle"
+                                    aria-label={`Adjust font size, currently ${fontSize}`}
+                                    aria-haspopup="dialog"
+                                    onClick={() => startAdjusting("fontSize")}
                                 >
-                                    MORE <PlusIcon className="a11y-step__icon" />
+                                    ADJUST
                                 </button>
                             </div>
 
@@ -184,24 +198,20 @@ export default function AccessibilityModal({ open, onClose }: Props) {
                             </div>
 
                             <div className="a11y-row">
-                                <button
-                                    type="button"
-                                    className="a11y-step"
-                                    aria-label="Decrease button size"
-                                    {...limit(buttonSize <= BUTTON_SIZE.min, () => changeButtonSize(-BUTTON_SIZE.step))}
-                                >
-                                    LESS <MinusIcon className="a11y-step__icon" />
-                                </button>
-                                <span className="a11y-row__label" aria-live="polite">
+                                <span className="a11y-row__label a11y-row__label--start">
                                     BUTTON SIZE: {buttonSize}
                                 </span>
                                 <button
+                                    ref={(el) => {
+                                        adjustButtons.current.buttonSize = el;
+                                    }}
                                     type="button"
-                                    className="a11y-step"
-                                    aria-label="Increase button size"
-                                    {...limit(buttonSize >= BUTTON_SIZE.max, () => changeButtonSize(BUTTON_SIZE.step))}
+                                    className="a11y-toggle"
+                                    aria-label={`Adjust button size, currently ${buttonSize}`}
+                                    aria-haspopup="dialog"
+                                    onClick={() => startAdjusting("buttonSize")}
                                 >
-                                    MORE <PlusIcon className="a11y-step__icon" />
+                                    ADJUST
                                 </button>
                             </div>
 
@@ -290,6 +300,8 @@ export default function AccessibilityModal({ open, onClose }: Props) {
                     </>
                 )}
             </div>
+
+            {adjusting && <AdjustSizeScreen setting={adjusting} onDone={() => setAdjusting(null)} />}
         </dialog>,
         document.body,
     );

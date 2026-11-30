@@ -1,0 +1,135 @@
+/*
+ * Adjust screen (FONT SIZE / BUTTON SIZE), from the mockup. Sizes in rem
+ * (1rem = 1% of window width). These controls deliberately don't follow
+ * Button Size / Font Size themselves, so they stay put while you adjust.
+ */
+.adjust-screen {
+    /* Whole screen, see-through: the page shows underneath */
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100svh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+    display: none;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.adjust-screen[open] {
+    display: flex;
+}
+
+.adjust-screen::backdrop {
+    background: transparent;
+}
+
+/* Top band (#446D92 at 50%): CANCEL on the left, the title in
+   the middle, ACCEPT on the right */
+.adjust-screen__banner {
+    height: 8.25rem;
+    padding: 0 0.9rem 0 0.8rem;
+    background: rgba(68, 109, 146, 0.5); /* #446D92 at 50% */
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 2rem;
+}
+
+.adjust-screen__banner > .adjust-screen__btn:first-child {
+    justify-self: start;
+}
+
+.adjust-screen__banner > .adjust-screen__btn:last-child {
+    justify-self: end;
+}
+
+/* "FONT SIZE: 42": ExtraBold, white, with a 4px #071F35 stroke outside the
+   letters (design spec, at 1920 wide). CSS strokes are centred on the
+   outline and paint-order puts the fill on top, so the stroke is drawn at
+   twice the width to leave 4px showing outside. Sized so the longest title
+   ("BUTTON SIZE: 50") still fits between CANCEL and ACCEPT. */
+.adjust-screen__title {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 5rem;
+    font-weight: 800;
+    line-height: 1;
+    color: #fff;
+    -webkit-text-stroke: calc(2 * 4rem / 19.2) #071f35;
+    paint-order: stroke fill;
+    white-space: nowrap;
+    /* Darker layer behind the title so the white text stays readable over the
+       light band and whatever page shows through */
+    padding: 0.5rem 2rem;
+    border-radius: 0.3rem;
+    background: rgba(7, 31, 53, 0.6);
+}
+
+/* Bottom band (#446D92 at 50%): SMALLER and BIGGER share its full width */
+.adjust-screen__bar {
+    background: rgba(68, 109, 146, 0.5); /* #446D92 at 50% */
+    padding: 1.9rem 0.9rem;
+    display: flex;
+    justify-content: center;
+    gap: 1.5rem;
+}
+
+.adjust-screen__btn {
+    height: 7.2rem;
+    border: none;
+    border-radius: 0.3rem;
+    font-family: var(--display);
+    line-height: 1;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.2rem;
+    cursor: pointer;
+}
+
+/* CANCEL / ACCEPT: 80% white (like the header buttons) with a #071F35
+   stroke so they stand out over any page; sized to fit the top band */
+.adjust-screen__btn--light {
+    width: 20rem;
+    height: 6.6rem;
+    box-sizing: border-box;
+    background: var(--header-btn);
+    border: 0.3rem solid #071f35;
+    color: var(--dark);
+    font-size: 3.6rem;
+}
+
+.adjust-screen__btn--light:hover {
+    background: var(--header-btn-hover);
+}
+
+/* SMALLER / BIGGER: #071F35 with white text and icon (design spec); each
+   takes half the bottom band */
+.adjust-screen__btn--dark {
+    flex: 1 1 0;
+    min-width: 0;
+    background: #071f35;
+    color: #fff;
+    font-size: 3.4rem;
+}
+
+.adjust-screen__btn--dark:hover:not([aria-disabled="true"]) {
+    background: var(--dark-2);
+}
+
+.adjust-screen__btn[aria-disabled="true"] {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.adjust-screen__icon {
+    width: 3rem;
+    height: 3rem;
+    flex: 0 0 auto;
+}

@@ -87,7 +87,8 @@ p {
  */
 #root,
 .a11y-modal,
-.sub-modal {
+.sub-modal,
+.adjust-screen {
     filter: var(--page-filter, none);
 }
 

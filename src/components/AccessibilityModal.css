@@ -22,6 +22,16 @@
     background: rgba(7, 31, 53, 0.7);
 }
 
+/* While FONT SIZE / BUTTON SIZE is being adjusted, the pop-up stays open
+   but out of sight, so the page shows through the adjust screen */
+.a11y-modal--hidden {
+    visibility: hidden;
+}
+
+.a11y-modal--hidden::backdrop {
+    background: transparent;
+}
+
 .a11y-modal__header {
     display: flex;
     justify-content: flex-end;
