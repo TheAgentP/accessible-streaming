@@ -14,9 +14,10 @@ export default function Sidebar({ showHome = false }: Props) {
 
     return (
         <nav className="sidebar" aria-label="Main">
-            <Link to="/" className="sidebar__btn sidebar__home" aria-label="Home">
+            {/* App logo: decoration only, not a button (HOME does that job) */}
+            <div className="sidebar__btn sidebar__home sidebar__logo" aria-hidden="true">
                 <CameraIcon className="sidebar__home-icon" />
-            </Link>
+            </div>
 
             {showHome && (
                 <Link to="/" className="sidebar__btn sidebar__btn--home">

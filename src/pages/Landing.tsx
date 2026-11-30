@@ -91,8 +91,20 @@ export default function Landing() {
     const listening = voice.listening;
 
     // One tip under the box: listening, a voice problem, or "type a name"
+    // The X hides the tip; the "Listening…" one stays hidden until the mic is
+    // pressed again (the mic itself keeps listening)
+    const [listeningTipHidden, setListeningTipHidden] = useState(false);
+    const closeTip = () => {
+        setEmptySearch(false);
+        voice.clearError();
+        if (listening) setListeningTipHidden(true);
+        searchInputRef.current?.focus(); // the X disappears with the tip: keep focus in the box
+    };
+
     const tip = listening
-        ? VOICE_LISTENING_MESSAGE
+        ? listeningTipHidden
+            ? null
+            : VOICE_LISTENING_MESSAGE
         : voice.error
             ? voiceErrorMessage(voice.error)
             : emptySearch
@@ -137,12 +149,13 @@ export default function Landing() {
                             aria-pressed={listening}
                             onClick={() => {
                                 setEmptySearch(false);
+                                setListeningTipHidden(false);
                                 voice.toggleListening();
                             }}
                         >
                             <MicIcon className="search__mic-icon" />
                         </button>
-                        <FieldTip id="search-required-tip" show={!!tip} quiet={voice.listening}>
+                        <FieldTip id="search-required-tip" show={!!tip} quiet={voice.listening} onClose={closeTip}>
                             {tip}
                         </FieldTip>
                     </div>

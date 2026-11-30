@@ -10,6 +10,8 @@ type Props = {
      * speaking then would be picked up by the microphone.
      */
     quiet?: boolean;
+    /** Adds an X to close the tip (it can cover what's underneath). */
+    onClose?: () => void;
     children: ReactNode;
 };
 
@@ -19,11 +21,20 @@ type Props = {
  * position: relative wrapper. Normally role="alert", so screen readers and
  * Narrator Mode read it out as soon as it appears.
  */
-export default function FieldTip({ id, show, quiet = false, children }: Props) {
+export default function FieldTip({ id, show, quiet = false, onClose, children }: Props) {
     if (!show) return null;
     return (
-        <div id={id} role={quiet ? undefined : "alert"} className="field-tip">
-            {children}
+        <div className={`field-tip${onClose ? " field-tip--closable" : ""}`}>
+            <div id={id} role={quiet ? undefined : "alert"} className="field-tip__text">
+                {children}
+            </div>
+            {onClose && (
+                <button type="button" className="field-tip__close" aria-label="Close tip" onClick={onClose}>
+                    <svg viewBox="0 0 20 20" aria-hidden="true">
+                        <path d="M4 4 L16 16 M16 4 L4 16" />
+                    </svg>
+                </button>
+            )}
         </div>
     );
 }

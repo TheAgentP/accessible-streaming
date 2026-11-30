@@ -64,6 +64,15 @@
     margin-bottom: 0.8rem;
 }
 
+/* The camera logo looks like the sidebar buttons but isn't one: no hover
+   highlight or stroke, normal cursor */
+.sidebar__logo.sidebar__btn,
+.sidebar__logo.sidebar__btn:hover {
+    background: rgba(255, 255, 255, 0.15);
+    box-shadow: none;
+    cursor: default;
+}
+
 .sidebar__home-icon {
     width: 7rem;
     height: 5.5rem;
