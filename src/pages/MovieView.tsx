@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
+import FieldTip from "../components/FieldTip";
 import { MicIcon, SpeakerIcon, StopIcon } from "../components/Icons";
 import { useSpeech } from "../accessibility/useSpeech";
 import { useVoiceSearch } from "../accessibility/useVoiceSearch";
 import { movieHeading, type Movie } from "../constants";
 import { searchMovies } from "../search";
+import NoResults from "./NoResults";
 import "./MovieView.css";
 
 /*
@@ -25,8 +27,16 @@ export default function MovieView() {
     const summary = !query.trim()
         ? "Type a movie name and press SEARCH."
         : results.length === 0
-            ? `Unable to find ${query} `
+            ? `No movies found for "${query}". Check the spelling, or browse Genres or Discovery instead.`
             : `${results.length} ${results.length === 1 ? "movie matches" : "movies match"} "${query}", best match first.`;
+
+    const searchBar = <SearchBar query={query} onSearch={(q) => navigate(`/search?q=${encodeURIComponent(q)}`)} />;
+
+    // Nothing matched: a separate page without the sidebar, so GENRES and
+    // DISCOVERY aren't shown twice (see NoResults).
+    if (query.trim() && results.length === 0) {
+        return <NoResults query={query} summary={summary} searchBar={searchBar} />;
+    }
 
     return (
         <div className="layout">
@@ -35,7 +45,7 @@ export default function MovieView() {
             <main className="movie-view">
                 {/* Not keyed: it stays mounted across searches so keyboard focus
                     (e.g. on SEARCH) isn't lost; it updates its own text instead. */}
-                <SearchBar query={query} onSearch={(q) => navigate(`/search?q=${encodeURIComponent(q)}`)} />
+                {searchBar}
 
                 <p className="visually-hidden" role="status" aria-live="polite">
                     {summary}
@@ -67,23 +77,42 @@ function SearchBar({ query, onSearch }: { query: string; onSearch: (q: string) =
         },
     });
 
+    const inputRef = useRef<HTMLInputElement>(null);
+    // Shown when SEARCH is pressed with an empty search box
+    const [emptySearch, setEmptySearch] = useState(false);
+
+    // The search box is required: an empty search shows a tip under it instead.
     const handleSubmit = (e: FormEvent) => {
         e.preventDefault();
+        if (!text.trim()) {
+            setEmptySearch(true);
+            inputRef.current?.focus();
+            return;
+        }
         onSearch(text.trim());
     };
 
     return (
-        <form className="movie-view-search" role="search" onSubmit={handleSubmit}>
+        // noValidate: the app's own tip replaces the browser's small
+        // "fill out this field" bubble, which is easy to miss on a TV
+        <form className="movie-view-search" role="search" noValidate onSubmit={handleSubmit}>
             <label htmlFor="movie-view-search-input" className="visually-hidden">
                 Movie name
             </label>
             <div className="movie-view-search__field">
                 <input
+                    ref={inputRef}
                     id="movie-view-search-input"
                     type="search"
+                    required
+                    aria-invalid={emptySearch || undefined}
+                    aria-describedby={emptySearch ? "movie-view-search-required-tip" : undefined}
                     placeholder={listening ? "Listening..." : "Movie Name"}
                     value={text}
-                    onChange={(e) => setText(e.target.value)}
+                    onChange={(e) => {
+                        setText(e.target.value);
+                        setEmptySearch(false);
+                    }}
                 />
                 <button
                     type="button"
@@ -94,6 +123,9 @@ function SearchBar({ query, onSearch }: { query: string; onSearch: (q: string) =
                 >
                     <MicIcon className="movie-view-search__mic-icon" />
                 </button>
+                <FieldTip id="movie-view-search-required-tip" show={emptySearch}>
+                    Please type a movie name, or press the microphone and say it.
+                </FieldTip>
             </div>
             <button type="submit" className="btn btn--outline movie-view-search__submit">
                 SEARCH
@@ -125,10 +157,10 @@ function ResultBrowser({ summary, results }: { summary: string; results: Movie[]
         descRef.current?.scrollTo({ top: 0 });
     }, [index]);
 
+    // No search yet (e.g. /search opened directly): just the prompt.
     if (!movie) {
         return (
             <section className="movie-view__card movie-view__card--empty" aria-label="Search results">
-                {/* Visible message; the live region above announces it */}
                 <p>{summary}</p>
             </section>
         );

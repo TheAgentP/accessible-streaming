@@ -63,6 +63,13 @@
     height: 6.7rem;
 }
 
+/* "Please type a movie name" tip: stays left of the SEARCH button below the
+   box (24rem wide, and it grows with Button Size) so it never covers it */
+.search__field .field-tip {
+    right: calc(24rem * var(--button-scale, 1) + 3rem);
+    max-width: none;
+}
+
 /* ---------- Featured movie card: fills the rest of the screen ---------- */
 .featured {
     flex: 1;

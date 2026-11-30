@@ -140,12 +140,14 @@ button {
 
 /* Light buttons in the header bars: 80% white (the movie card's are 65%) */
 .genres__header .btn--light,
-.discovery__header .btn--light {
+.discovery__header .btn--light,
+.no-results__header .btn--light {
     background: var(--header-btn);
 }
 
 .genres__header .btn--light:hover,
-.discovery__header .btn--light:hover {
+.discovery__header .btn--light:hover,
+.no-results__header .btn--light:hover {
     background: var(--header-btn-hover);
 }
 .btn--back {

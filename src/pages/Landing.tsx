@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
+import FieldTip from "../components/FieldTip";
 import { MicIcon, SpeakerIcon, StopIcon } from "../components/Icons";
 import { useSpeech } from "../accessibility/useSpeech";
 import { useVoiceSearch } from "../accessibility/useVoiceSearch";
@@ -10,6 +11,9 @@ import "./Landing.css";
 export default function Landing() {
     const navigate = useNavigate();
     const [query, setQuery] = useState("");
+    const searchInputRef = useRef<HTMLInputElement>(null);
+    // Shown when SEARCH is pressed with an empty search box
+    const [emptySearch, setEmptySearch] = useState(false);
     const descRef = useRef<HTMLDivElement>(null);
     const tts = useSpeech();
 
@@ -46,8 +50,14 @@ export default function Landing() {
     };
 
     // SEARCH opens the results page, best matches first (see search.ts).
+    // The search box is required: an empty search shows a tip under it instead.
     const handleSearch = (e: FormEvent) => {
         e.preventDefault();
+        if (!query.trim()) {
+            setEmptySearch(true);
+            searchInputRef.current?.focus();
+            return;
+        }
         navigate(`/search?q=${encodeURIComponent(query.trim())}`);
     };
 
@@ -66,17 +76,26 @@ export default function Landing() {
             <Sidebar />
 
             <main className="landing">
-                <form className="search" role="search" onSubmit={handleSearch}>
+                {/* noValidate: the app's own tip replaces the browser's small
+                    "fill out this field" bubble, which is easy to miss on a TV */}
+                <form className="search" role="search" noValidate onSubmit={handleSearch}>
                     <h1 className="search__title">
                         <label htmlFor="search-input">Search Movies</label>
                     </h1>
                     <div className="search__field">
                         <input
+                            ref={searchInputRef}
                             id="search-input"
                             type="search"
+                            required
+                            aria-invalid={emptySearch || undefined}
+                            aria-describedby={emptySearch ? "search-required-tip" : undefined}
                             placeholder={listening ? "Listening..." : "Movie Name"}
                             value={query}
-                            onChange={(e) => setQuery(e.target.value)}
+                            onChange={(e) => {
+                                setQuery(e.target.value);
+                                setEmptySearch(false);
+                            }}
                         />
                         <button
                             type="button"
@@ -87,6 +106,9 @@ export default function Landing() {
                         >
                             <MicIcon className="search__mic-icon" />
                         </button>
+                        <FieldTip id="search-required-tip" show={emptySearch}>
+                            Please type a movie name, or press the microphone and say it.
+                        </FieldTip>
                     </div>
                     <button type="submit" className="btn btn--outline search__submit">
                         SEARCH
