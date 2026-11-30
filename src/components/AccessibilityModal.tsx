@@ -18,6 +18,24 @@ export default function AccessibilityModal({ open, onClose }: Props) {
     const bodyRef = useRef<HTMLDivElement>(null);
     const [confirmReset, setConfirmReset] = useState(false);
 
+    /*
+     * Reset confirmation focus: it opens with focus on BACK (the safe choice,
+     * not CLOSE), and BACK returns focus to the RESET button it came from, so
+     * keyboard / remote users don't lose their place.
+     */
+    const resetButtonRef = useRef<HTMLButtonElement>(null);
+    const returnToReset = useRef(false);
+    const backFromConfirm = () => {
+        returnToReset.current = true;
+        setConfirmReset(false);
+    };
+    useEffect(() => {
+        if (!confirmReset && returnToReset.current) {
+            returnToReset.current = false;
+            resetButtonRef.current?.focus();
+        }
+    }, [confirmReset]);
+
     const { settings, update, reset } = useAccessibility();
     const { fontSize, buttonSize, contrast, brightness, narrator, sensitivity } = settings;
 
@@ -90,14 +108,15 @@ export default function AccessibilityModal({ open, onClose }: Props) {
                 {confirmReset ? (
                     <div className="a11y-confirm" role="alertdialog" aria-labelledby="a11y-confirm-msg">
                         <p id="a11y-confirm-msg" className="a11y-confirm__text">
-                            Are you sure you want to reset your settings back to default values? this action is{" "}
+                            Are you sure you want to reset your settings back to default values? This action is{" "}
                             <strong>IRREVERSIBLE.</strong>
                         </p>
                         <div className="a11y-confirm__actions">
                             <button
                                 type="button"
                                 className="a11y-confirm__btn a11y-confirm__btn--back"
-                                onClick={() => setConfirmReset(false)}
+                                autoFocus
+                                onClick={backFromConfirm}
                             >
                                 BACK
                             </button>
@@ -260,6 +279,7 @@ export default function AccessibilityModal({ open, onClose }: Props) {
                                     type="button"
                                     className="a11y-toggle a11y-reset"
                                     aria-labelledby="a11y-reset-label"
+                                    ref={resetButtonRef}
                                     onClick={() => setConfirmReset(true)}
                                 >
                                     RESET

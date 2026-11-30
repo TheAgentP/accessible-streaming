@@ -84,6 +84,24 @@ export default function SubtitleSettingsModal({ open, onClose, settings, onChang
     const bodyRef = useRef<HTMLDivElement>(null);
     const [confirmReset, setConfirmReset] = useState(false);
 
+    /*
+     * Reset confirmation focus: it opens with focus on BACK (the safe choice,
+     * not CLOSE), and BACK returns focus to the RESET button it came from, so
+     * keyboard / remote users don't lose their place.
+     */
+    const resetButtonRef = useRef<HTMLButtonElement>(null);
+    const returnToReset = useRef(false);
+    const backFromConfirm = () => {
+        returnToReset.current = true;
+        setConfirmReset(false);
+    };
+    useEffect(() => {
+        if (!confirmReset && returnToReset.current) {
+            returnToReset.current = false;
+            resetButtonRef.current?.focus();
+        }
+    }, [confirmReset]);
+
     const handleClose = () => {
         setConfirmReset(false);
         onClose();
@@ -144,13 +162,15 @@ export default function SubtitleSettingsModal({ open, onClose, settings, onChang
                 {confirmReset ? (
                     <div className="sub-confirm" role="alertdialog" aria-labelledby="sub-confirm-msg">
                         <p id="sub-confirm-msg" className="sub-confirm__text">
-                            Are you sure you want to revert subtitle settings to default?
+                            Are you sure you want to reset your subtitle settings back to default values? This
+                            action is <strong>IRREVERSIBLE.</strong>
                         </p>
                         <div className="sub-confirm__actions">
                             <button
                                 type="button"
                                 className="sub-confirm__btn sub-confirm__btn--back"
-                                onClick={() => setConfirmReset(false)}
+                                autoFocus
+                                onClick={backFromConfirm}
                             >
                                 BACK
                             </button>
@@ -273,6 +293,7 @@ export default function SubtitleSettingsModal({ open, onClose, settings, onChang
                                     type="button"
                                     className="sub-modal__reset-btn"
                                     aria-labelledby="sub-reset-label"
+                                    ref={resetButtonRef}
                                     onClick={() => setConfirmReset(true)}
                                 >
                                     RESET

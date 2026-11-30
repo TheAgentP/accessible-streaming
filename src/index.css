@@ -86,7 +86,8 @@ p {
  * the browser's top layer, which filters on #root don't reach.
  */
 #root,
-.a11y-modal {
+.a11y-modal,
+.sub-modal {
     filter: var(--page-filter, none);
 }
 
