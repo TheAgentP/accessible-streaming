@@ -9,7 +9,7 @@ import {
     type KeyboardEvent,
     type SyntheticEvent,
 } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { MOVIES, type Movie } from "../constants";
 import { PlayIcon, PauseIcon, FontUpIcon, FontDownIcon } from "../components/Icons";
 import AccessibilityModal from "../components/AccessibilityModal";
@@ -22,6 +22,8 @@ import SubtitleSettingsModal, {
     type Language,
     type SubtitleFont,
 } from "../components/SubtitleSettingsModal";
+import { useToast } from "../components/toast";
+import { CANT_PLAY } from "../components/useWatchMovie";
 import "./WatchView.css";
 
 /*
@@ -214,6 +216,20 @@ export default function WatchView() {
     // Default to the first movie if the id isn't found.
     const movieIndex = MOVIES.findIndex((m) => m.id === id);
     const movie: Movie = movieIndex >= 0 ? MOVIES[movieIndex] : MOVIES[0];
+
+    // A movie that can't be played (e.g. opened by its address): go back to
+    // the page the viewer came from, or Home if they arrived here first, and
+    // explain with an error toast. (Never "back" out of the app entirely.)
+    const toast = useToast();
+    const cameFromApp = useLocation().key !== "default";
+    const bounced = useRef(false); // once only (React dev mode runs effects twice)
+    useEffect(() => {
+        if (!movie.unplayable || bounced.current) return;
+        bounced.current = true;
+        toast.error(CANT_PLAY.title, CANT_PLAY.message);
+        if (cameFromApp) navigate(-1);
+        else navigate("/", { replace: true });
+    }, [movie, navigate, toast, cameFromApp]);
 
     // --- Simulated playback ---
     const [playing, setPlaying] = useState(false);

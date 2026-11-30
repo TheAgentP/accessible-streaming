@@ -6,6 +6,8 @@ export const GENRES = [
     { id: "adventure", name: "Adventure" },
     { id: "animation", name: "Animation" },
     { id: "biography", name: "Biography" },
+    // Made-up test genre: opening it always fails, to show the error toast
+    { id: "bugged", name: "Bugged Genre", unavailable: true },
     { id: "comedy", name: "Comedy" },
     { id: "drama", name: "Drama" },
     { id: "family", name: "Family" },
@@ -41,6 +43,11 @@ export type Movie = {
     description: string[];
     /** Path to the movie image, served from the `public/` folder */
     image: string;
+    /**
+     * The movie can't be played (e.g. its video is missing). WATCH shows an
+     * error toast instead of opening the player. Used by "Bugged Movie".
+     */
+    unplayable?: boolean;
 };
 
 /** Movies in the order the landing page's NEXT / BACK buttons step through them. */
@@ -165,6 +172,20 @@ export const MOVIES: Movie[] = [
         ],
         image: "/posters/the-spongebob-movie-search-for-squarepants.jpg",
     },
+    {
+        // Made-up test movie: WATCH always fails, to show the error toast
+        id: "bugged-movie",
+        title: "Bugged Movie",
+        year: 2024,
+        genres: ["mystery", "thriller"],
+        tags: ["new"],
+        description: [
+            "A mysterious film that nobody has ever managed to watch. Every time someone presses play, something goes wrong.",
+            "This is a test movie: pressing WATCH shows the message you'd see if a movie couldn't be played.",
+        ],
+        image: "/posters/bugged-movie.svg",
+        unplayable: true,
+    },
 ];
 
 /** "Despicable Me, 2010" — how a movie is shown and read aloud. */
@@ -172,6 +193,10 @@ export const movieHeading = (movie: Movie) => `${movie.title}, ${movie.year}`;
 
 /** Look up a tag's display name from its id. */
 export const tagName = (id: TagId) => TAGS.find((t) => t.id === id)?.name ?? id;
+
+/** True for a genre that can't be opened (the test "Bugged Genre"). */
+export const isUnavailableGenre = (id: GenreId) =>
+    GENRES.some((g) => g.id === id && "unavailable" in g && g.unavailable);
 
 /** Look up a genre's display name from its id. */
 export const genreName = (id: GenreId) => GENRES.find((g) => g.id === id)?.name ?? id;

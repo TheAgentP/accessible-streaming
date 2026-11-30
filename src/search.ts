@@ -78,6 +78,12 @@ export function matchScore(query: string, title: string): number {
     return 0.8 * avg;
 }
 
+/**
+ * Test search: searching exactly "error" (any case, spaces ignored) fails on
+ * purpose, to show the search error toast instead of results.
+ */
+export const isErrorSearch = (query: string) => query.trim().toLowerCase() === "error";
+
 /** Movies matching `query` by title, best match first (ties: shorter title, then data order). */
 export function searchMovies(query: string): Movie[] {
     return MOVIES.map((movie, order) => ({ movie, order, score: matchScore(query, movie.title) }))

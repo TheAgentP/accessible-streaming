@@ -3,7 +3,9 @@ import { Link, useNavigate } from "react-router-dom";
 import AccessibilityModal from "../components/AccessibilityModal";
 import Scrollbar from "../components/Scrollbar";
 import { ArrowLeftIcon } from "../components/Icons";
-import { GENRES } from "../constants";
+import { GENRES, isUnavailableGenre } from "../constants";
+import { useToast } from "../components/toast";
+import { CANT_OPEN_GENRE } from "../components/useWatchMovie";
 import { useAccessibility } from "../accessibility/settings";
 import "./Genres.css";
 
@@ -27,6 +29,8 @@ export default function Genres() {
     const gridRef = useRef<HTMLUListElement>(null);
     const [a11yOpen, setA11yOpen] = useState(false);
     const columns = columnsFor(useAccessibility().settings.buttonSize);
+
+    const toast = useToast();
 
     // BACK always returns to the landing page.
     const handleBack = () => navigate("/");
@@ -67,6 +71,13 @@ export default function Genres() {
                                 to={`/discover?genre=${genre.id}`} /* Discovery, filtered to this genre */
                                 className="genres__tile"
                                 style={{ "--chars": longestWord(genre.name) } as CSSProperties}
+                                onClick={(e) => {
+                                    // A genre that can't be opened: stay here, explain why
+                                    if (isUnavailableGenre(genre.id)) {
+                                        e.preventDefault();
+                                        toast.error(CANT_OPEN_GENRE.title, CANT_OPEN_GENRE.message);
+                                    }
+                                }}
                             >
                                 <span className="genres__tile-label">{genre.name}</span>
                             </Link>

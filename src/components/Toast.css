@@ -1,0 +1,123 @@
+/* Toast messages, bottom right (from the landing page mockup).
+   Sizes in rem (1rem = 1% of window width). */
+.toast-region {
+    position: fixed;
+    right: 1.6rem;
+    bottom: 1.6rem;
+    z-index: 50;
+    max-width: min(48rem, calc(100vw - 3.2rem));
+    pointer-events: none; /* only the toast itself is clickable */
+}
+
+.toast {
+    pointer-events: auto;
+    overflow: hidden;
+    border-radius: 0.4rem;
+    box-shadow: 0 0.6rem 2rem rgba(7, 31, 53, 0.45);
+    font-family: var(--display);
+    text-align: left;
+    animation: toast-in 0.25s ease;
+}
+
+/* Error: red like the mockup, a shade darker so white text passes WCAG
+   contrast (5.9:1), with a white edge so it stands out on red movie art */
+.toast--error {
+    background: #c40000;
+    color: #fff;
+    border: 0.25rem solid #fff;
+}
+
+.toast__body {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.2rem;
+    padding: 1.2rem 1.2rem 1.2rem 1.8rem;
+}
+
+.toast__text {
+    flex: 1;
+    min-width: 0;
+}
+
+.toast__title {
+    margin: 0 0 0.4rem;
+    font-size: calc(2.6rem * var(--font-scale, 1));
+    font-weight: 700;
+    line-height: 1.1;
+    text-transform: uppercase;
+}
+
+.toast__message {
+    margin: 0;
+    font-size: calc(1.8rem * var(--font-scale, 1));
+    line-height: 1.35;
+}
+
+/* X: white outline square so it reads as a button on the red */
+.toast__close {
+    flex: 0 0 auto;
+    width: 4.4rem;
+    height: 4.4rem;
+    padding: 0.9rem;
+    border: 0.2rem solid #fff;
+    border-radius: 0.3rem;
+    background: transparent;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    zoom: var(--button-scale, 1);
+}
+
+.toast__close svg {
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linecap: round;
+}
+
+.toast__close:hover {
+    background: #fff;
+    color: #c40000;
+}
+
+/* Reverse loading bar: full width, shrinking to nothing over the toast's
+   time (the closing itself is a JS timer in ToastProvider). Paused together
+   with that timer while the viewer points at the toast or has tabbed to its
+   X. Kept even with reduced motion: it's slow, and it's the only sign of
+   when the toast will go. */
+.toast__timer {
+    height: 0.6rem;
+    background: #fff;
+    transform-origin: left center;
+    animation: toast-timer var(--toast-ms, 7000ms) linear forwards;
+}
+
+.toast--paused .toast__timer {
+    animation-play-state: paused;
+}
+
+@keyframes toast-timer {
+    from {
+        transform: scaleX(1);
+    }
+    to {
+        transform: scaleX(0);
+    }
+}
+
+@keyframes toast-in {
+    from {
+        opacity: 0;
+        transform: translateY(1.5rem);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .toast {
+        animation: none;
+    }
+}

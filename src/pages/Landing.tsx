@@ -2,6 +2,9 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
 import FieldTip from "../components/FieldTip";
+import { SEARCH_ERROR, useWatchMovie } from "../components/useWatchMovie";
+import { useToast } from "../components/toast";
+import { isErrorSearch } from "../search";
 import { MicIcon, SpeakerIcon, StopIcon } from "../components/Icons";
 import { useSpeech } from "../accessibility/useSpeech";
 import { useVoiceSearch, voiceErrorMessage, VOICE_LISTENING_MESSAGE } from "../accessibility/useVoiceSearch";
@@ -50,6 +53,17 @@ export default function Landing() {
     };
 
     // SEARCH opens the results page, best matches first (see search.ts).
+    // Open the results page, or, for the test search "error", stay here and
+    // show the search error toast.
+    const toast = useToast();
+    const runSearch = (text: string) => {
+        if (isErrorSearch(text)) {
+            toast.error(SEARCH_ERROR.title, SEARCH_ERROR.message);
+            return;
+        }
+        navigate(`/search?q=${encodeURIComponent(text)}`);
+    };
+
     // The search box is required: an empty search shows a tip under it instead.
     const handleSearch = (e: FormEvent) => {
         e.preventDefault();
@@ -59,7 +73,7 @@ export default function Landing() {
             searchInputRef.current?.focus();
             return;
         }
-        navigate(`/search?q=${encodeURIComponent(query.trim())}`);
+        runSearch(query.trim());
     };
 
     // Voice search: words appear in the box as they're heard, then the final
@@ -71,7 +85,7 @@ export default function Landing() {
         },
         onResult: (spoken) => {
             setQuery(spoken);
-            navigate(`/search?q=${encodeURIComponent(spoken)}`);
+            runSearch(spoken);
         },
     });
     const listening = voice.listening;
@@ -85,7 +99,9 @@ export default function Landing() {
                 ? "Please type a movie name, or press the microphone and say it."
                 : null;
 
-    const handleWatch = () => navigate(`/watch/${movie.id}`);
+    // Opens the player, or shows an error toast if the movie can't be played
+    const watchMovie = useWatchMovie();
+    const handleWatch = () => watchMovie(movie);
 
     return (
         <div className="layout">

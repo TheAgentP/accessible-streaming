@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import AccessibilityModal from "../components/AccessibilityModal";
+import { useToast } from "../components/toast";
+import { CANT_OPEN_GENRE } from "../components/useWatchMovie";
 import { ArrowDownIcon, ArrowLeftIcon, ArrowUpIcon, SpeakerIcon, StopIcon } from "../components/Icons";
 import { useSpeech } from "../accessibility/useSpeech";
 import { useAccessibility } from "../accessibility/settings";
@@ -9,6 +11,7 @@ import {
     MOVIES,
     TAGS,
     genreName,
+    isUnavailableGenre,
     movieHeading,
     tagName,
     type GenreId,
@@ -85,6 +88,16 @@ export default function Discovery() {
     const [a11yOpen, setA11yOpen] = useState(false);
     const filtersRef = useRef<HTMLElement>(null);
     const twoRows = useNeedsTwoRows(filtersRef, useAccessibility().settings.buttonSize);
+
+    // Opened at a genre that can't be loaded (e.g. by its address): back to
+    // the Genres page, with the same error toast as tapping its tile.
+    const toast = useToast();
+    const bugged = filter.kind === "genre" && isUnavailableGenre(filter.id);
+    useEffect(() => {
+        if (!bugged) return;
+        toast.error(CANT_OPEN_GENRE.title, CANT_OPEN_GENRE.message);
+        navigate("/genres", { replace: true });
+    }, [bugged, navigate, toast]);
 
     // BACK: from a genre, return to the Genres page to pick another;
     // otherwise go to the landing page.

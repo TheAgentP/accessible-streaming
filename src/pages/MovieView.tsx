@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
 import FieldTip from "../components/FieldTip";
 import { MicIcon, SpeakerIcon, StopIcon } from "../components/Icons";
 import { useSpeech } from "../accessibility/useSpeech";
 import { useVoiceSearch, voiceErrorMessage, VOICE_LISTENING_MESSAGE } from "../accessibility/useVoiceSearch";
 import { movieHeading, type Movie } from "../constants";
-import { searchMovies } from "../search";
+import { isErrorSearch, searchMovies } from "../search";
 import NoResults from "./NoResults";
+import { SEARCH_ERROR, useWatchMovie } from "../components/useWatchMovie";
+import { useToast } from "../components/toast";
 import "./MovieView.css";
 
 /*
@@ -30,7 +32,31 @@ export default function MovieView() {
             ? `No movies found for "${query}". Check the spelling, or browse Genres or Discovery instead.`
             : `${results.length} ${results.length === 1 ? "movie matches" : "movies match"} "${query}", best match first.`;
 
-    const searchBar = <SearchBar query={query} onSearch={(q) => navigate(`/search?q=${encodeURIComponent(q)}`)} />;
+    // New search from this page; the test search "error" shows the search
+    // error toast instead (and stays on the current results).
+    const toast = useToast();
+    const runSearch = (text: string) => {
+        if (isErrorSearch(text)) {
+            toast.error(SEARCH_ERROR.title, SEARCH_ERROR.message);
+            return;
+        }
+        navigate(`/search?q=${encodeURIComponent(text)}`);
+    };
+
+    // Opened at /search?q=error directly: back to where the viewer came from
+    // (or Home), with the same toast.
+    const cameFromApp = useLocation().key !== "default";
+    const errorSearch = isErrorSearch(query);
+    const bounced = useRef(false); // once only (React dev mode runs effects twice)
+    useEffect(() => {
+        if (!errorSearch || bounced.current) return;
+        bounced.current = true;
+        toast.error(SEARCH_ERROR.title, SEARCH_ERROR.message);
+        if (cameFromApp) navigate(-1);
+        else navigate("/", { replace: true });
+    }, [errorSearch, cameFromApp, navigate, toast]);
+
+    const searchBar = <SearchBar query={query} onSearch={runSearch} />;
 
     // Nothing matched: a separate page without the sidebar, so GENRES and
     // DISCOVERY aren't shown twice (see NoResults).
@@ -156,7 +182,8 @@ function SearchBar({ query, onSearch }: { query: string; onSearch: (q: string) =
 }
 
 function ResultBrowser({ summary, results }: { summary: string; results: Movie[] }) {
-    const navigate = useNavigate();
+    // Opens the player, or shows an error toast if the movie can't be played
+    const watchMovie = useWatchMovie();
     const descRef = useRef<HTMLDivElement>(null);
     const tts = useSpeech();
     const [index, setIndex] = useState(0);
@@ -238,7 +265,7 @@ function ResultBrowser({ summary, results }: { summary: string; results: Movie[]
                         PREVIOUS
                     </button>
                 )}
-                <button type="button" className="btn btn--light" onClick={() => navigate(`/watch/${movie.id}`)}>
+                <button type="button" className="btn btn--light" onClick={() => watchMovie(movie)}>
                     WATCH
                 </button>
                 {several && (

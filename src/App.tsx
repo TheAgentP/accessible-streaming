@@ -5,19 +5,22 @@ import WatchView from "./pages/WatchView";
 import Genres from "./pages/Genres";
 import Discovery from "./pages/Discovery";
 import AccessibilityProvider from "./accessibility/AccessibilityProvider";
+import ToastProvider from "./components/ToastProvider";
 
 export default function App() {
     return (
         <AccessibilityProvider>
-            <BrowserRouter>
-                <Routes>
-                    <Route path="/" element={<Landing />} />
-                    <Route path="/watch/:id" element={<WatchView />} />
-                    <Route path="/genres" element={<Genres />} />
-                    <Route path="/discover" element={<Discovery />} />
-                    <Route path="/search" element={<MovieView />} />
-                </Routes>
-            </BrowserRouter>
+            <ToastProvider>
+                <BrowserRouter>
+                    <Routes>
+                        <Route path="/" element={<Landing />} />
+                        <Route path="/watch/:id" element={<WatchView />} />
+                        <Route path="/genres" element={<Genres />} />
+                        <Route path="/discover" element={<Discovery />} />
+                        <Route path="/search" element={<MovieView />} />
+                    </Routes>
+                </BrowserRouter>
+            </ToastProvider>
         </AccessibilityProvider>
     );
 }

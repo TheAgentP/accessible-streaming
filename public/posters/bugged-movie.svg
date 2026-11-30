@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#446d92"/>
+      <stop offset="1" stop-color="#071f35"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#bg)"/>
+  <!-- glitch bars -->
+  <rect x="0" y="120" width="800" height="14" fill="#98b1c8" opacity="0.35"/>
+  <rect x="120" y="300" width="560" height="10" fill="#c40000" opacity="0.6"/>
+  <rect x="0" y="330" width="380" height="6" fill="#f7fafe" opacity="0.3"/>
+  <!-- broken film frame -->
+  <g fill="none" stroke="#f7fafe" stroke-width="14" stroke-linejoin="round">
+    <path d="M270 140 H400 L380 200 L420 240 L395 310 H270 Z"/>
+    <path d="M430 140 H530 V310 H420 L445 250 L405 205 Z"/>
+  </g>
+</svg>
