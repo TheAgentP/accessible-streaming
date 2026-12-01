@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "re
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import AccessibilityModal from "../components/AccessibilityModal";
 import { useToast } from "../components/toast";
-import { CANT_OPEN_GENRE } from "../components/useWatchMovie";
+import { CANT_OPEN_GENRE, useWatchMovie } from "../components/useWatchMovie";
 import { ArrowDownIcon, ArrowLeftIcon, ArrowUpIcon, SpeakerIcon, StopIcon } from "../components/Icons";
 import { useSpeech } from "../accessibility/useSpeech";
 import { useAccessibility } from "../accessibility/settings";
@@ -167,6 +167,7 @@ export default function Discovery() {
 function MovieBrowser({ movies }: { movies: Movie[] }) {
     const descRef = useRef<HTMLDivElement>(null);
     const tts = useSpeech();
+    const watchMovie = useWatchMovie();
     const [index, setIndex] = useState(0);
     const movie = movies[index];
 
@@ -196,7 +197,12 @@ function MovieBrowser({ movies }: { movies: Movie[] }) {
         if (tts.speaking) tts.stop();
         else tts.speak([heading, ...movie.description]);
     };
-    const handleWatch = () => console.log("Watch:", movie.id);
+    // WATCH: opens the player, or shows the playback error toast for a movie
+    // that can't be played (the Bugged Movie), like the landing page
+    const handleWatch = () => {
+        tts.stop();
+        watchMovie(movie);
+    };
 
     return (
         <main className="discovery__body">
