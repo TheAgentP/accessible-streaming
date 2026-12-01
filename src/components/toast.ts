@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 
-export type ToastKind = "error";
+export type ToastKind = "error" | "success";
 
 export type Toast = {
     id: number;
@@ -14,6 +14,8 @@ export type Toast = {
 export type ToastApi = {
     /** Show an error toast. It disappears by itself after a few seconds. */
     error: (title: string, message: string) => void;
+    /** Show a success toast (something worked). It disappears by itself after a few seconds. */
+    success: (title: string, message: string) => void;
 };
 
 export const ToastContext = createContext<ToastApi | null>(null);

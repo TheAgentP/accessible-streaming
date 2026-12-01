@@ -4,7 +4,14 @@ import { BRIGHTNESS, CONTRAST, SENSITIVITY, useAccessibility } from "../accessib
 import { MinusIcon, PlusIcon } from "./Icons";
 import Scrollbar from "./Scrollbar";
 import AdjustSizeScreen, { type AdjustableSetting } from "./AdjustSizeScreen";
+import { useToast } from "./toast";
 import "./AccessibilityModal.css";
+
+/** Shown (green toast) once the settings are back to their defaults. */
+const RESET_DONE = {
+    title: "Settings reset",
+    message: "Your accessibility settings are back to their default values.",
+};
 
 type Props = {
     open: boolean;
@@ -39,6 +46,7 @@ export default function AccessibilityModal({ open, onClose }: Props) {
     }, [confirmReset]);
 
     const { settings, update, reset } = useAccessibility();
+    const toast = useToast();
     const { fontSize, buttonSize, contrast, brightness, narrator, sensitivity } = settings;
 
     /*
@@ -143,6 +151,9 @@ export default function AccessibilityModal({ open, onClose }: Props) {
                                 className="a11y-confirm__btn a11y-confirm__btn--reset"
                                 onClick={() => {
                                     reset();
+                                    toast.success(RESET_DONE.title, RESET_DONE.message);
+                                    // back on the settings, focus returns to RESET as with BACK
+                                    returnToReset.current = true;
                                     setConfirmReset(false);
                                 }}
                             >

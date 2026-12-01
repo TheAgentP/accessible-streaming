@@ -7,6 +7,17 @@
     z-index: 50;
     max-width: min(48rem, calc(100vw - 3.2rem));
     pointer-events: none; /* only the toast itself is clickable */
+    /* It's a popover (drawn above any open pop-up): undo the browser's
+       popover box (centred, bordered, white) */
+    inset: auto 1.6rem 1.6rem auto;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    overflow: visible;
 }
 
 .toast {
@@ -22,9 +33,24 @@
 /* Error: red like the mockup, a shade darker so white text passes WCAG
    contrast (5.9:1), with a white edge so it stands out on red movie art */
 .toast--error {
-    background: #c40000;
+    --toast-bg: #c40000;
+}
+
+/* Success: dark green, white text (6.8:1), same white edge */
+.toast--success {
+    --toast-bg: #17692d;
+}
+
+.toast--error,
+.toast--success {
+    background: var(--toast-bg);
     color: #fff;
     border: 0.25rem solid #fff;
+}
+
+/* Moved into / out of a pop-up while showing: no second slide-in */
+.toast--moved {
+    animation: none;
 }
 
 .toast__body {
@@ -53,7 +79,7 @@
     line-height: 1.35;
 }
 
-/* X: white outline square so it reads as a button on the red */
+/* X: white outline square so it reads as a button on the red / green */
 .toast__close {
     flex: 0 0 auto;
     width: 4.4rem;
@@ -81,7 +107,7 @@
 
 .toast__close:hover {
     background: #fff;
-    color: #c40000;
+    color: var(--toast-bg);
 }
 
 /* Reverse loading bar: full width, shrinking to nothing over the toast's
