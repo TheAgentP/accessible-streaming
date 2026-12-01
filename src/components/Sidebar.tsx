@@ -35,6 +35,7 @@ export default function Sidebar({ showHome = false }: Props) {
                 type="button"
                 className="sidebar__btn sidebar__btn--accessibility"
                 aria-haspopup="dialog"
+                aria-keyshortcuts="`"
                 onClick={() => setA11yOpen(true)}
             >
                 ACCESSIBILITY
@@ -44,7 +45,7 @@ export default function Sidebar({ showHome = false }: Props) {
                 DISCOVERY
             </Link>
 
-            <AccessibilityModal open={a11yOpen} onClose={() => setA11yOpen(false)} />
+            <AccessibilityModal open={a11yOpen} onOpen={() => setA11yOpen(true)} onClose={() => setA11yOpen(false)} />
         </nav>
     );
 }

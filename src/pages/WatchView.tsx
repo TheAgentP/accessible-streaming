@@ -24,6 +24,7 @@ import SubtitleSettingsModal, {
 } from "../components/SubtitleSettingsModal";
 import { useToast } from "../components/toast";
 import { CANT_PLAY } from "../components/useWatchMovie";
+import { isShortcutPress, openPopups } from "../components/shortcuts";
 import { cueAt, useSubtitleFile } from "../components/subtitleFiles";
 import "./WatchView.css";
 
@@ -316,6 +317,35 @@ export default function WatchView() {
         }
     };
 
+    /*
+     * Shortcuts (see components/shortcuts.ts), anywhere in Watch View:
+     *   Space = play / pause, ← / → = back / forward 15 seconds (like the
+     *   BACK 15 / FORWARD 15 buttons).
+     * Not while a pop-up is open. Space on a focused button presses that
+     * button instead (normal keyboard use); the focused scrubber keeps its
+     * own finer 5-second arrow steps (it handles them first).
+     */
+    const keyActions = useRef({ togglePlay, skip });
+    useEffect(() => {
+        keyActions.current = { togglePlay, skip };
+    });
+    useEffect(() => {
+        const onKey = (e: WindowEventMap["keydown"]) => {
+            if (!isShortcutPress(e) || openPopups().length > 0) return;
+            const target = e.target instanceof Element ? e.target : null;
+            if (e.key === " ") {
+                if (target?.closest("button, a[href], summary, [role='button'], [role='switch']")) return;
+                e.preventDefault();
+                keyActions.current.togglePlay();
+            } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                e.preventDefault();
+                keyActions.current.skip(e.key === "ArrowLeft" ? -SKIP : SKIP);
+            }
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, []);
+
     // --- Subtitles ---
     const [subtitleSize, setSubtitleSize] = useState<number>(SUBTITLE_SIZE.default);
     const [subtitleSettingsOpen, setSubtitleSettingsOpen] = useState(false);
@@ -516,6 +546,7 @@ export default function WatchView() {
                             type="button"
                             className="watch-view__btn watch-view__play-btn"
                             aria-label={playing ? "Pause" : "Play"}
+                            aria-keyshortcuts="Space"
                             onClick={togglePlay}
                         >
                             {playing ? (
@@ -551,6 +582,7 @@ export default function WatchView() {
                             type="button"
                             className="watch-view__btn watch-view__btn--help"
                             aria-haspopup="dialog"
+                            aria-keyshortcuts="`"
                             onClick={() => setHelpOpen(true)}
                         >
                             <span className="watch-view__fit-label">HELP</span>
@@ -559,6 +591,7 @@ export default function WatchView() {
                             <button
                                 type="button"
                                 className="watch-view__btn watch-view__btn--action watch-view__btn--back15"
+                                aria-keyshortcuts="ArrowLeft"
                                 onClick={() => skip(-SKIP)}
                             >
                                 <span className="watch-view__fit-label">BACK 15</span>
@@ -567,6 +600,7 @@ export default function WatchView() {
                             <button
                                 type="button"
                                 className="watch-view__btn watch-view__btn--action watch-view__btn--fwd15"
+                                aria-keyshortcuts="ArrowRight"
                                 onClick={() => skip(SKIP)}
                             >
                                 <span className="watch-view__fit-label">FORWARD 15</span>
@@ -605,7 +639,7 @@ export default function WatchView() {
             />
 
             {/* HELP opens the accessibility settings */}
-            <AccessibilityModal open={helpOpen} onClose={() => setHelpOpen(false)} />
+            <AccessibilityModal open={helpOpen} onOpen={() => setHelpOpen(true)} onClose={() => setHelpOpen(false)} />
         </div>
     );
 }

@@ -52,6 +52,7 @@ export default function Genres() {
                     type="button"
                     className="btn btn--light genres__a11y"
                     aria-haspopup="dialog"
+                    aria-keyshortcuts="`"
                     onClick={() => setA11yOpen(true)}
                 >
                     ACCESSIBILITY
@@ -87,7 +88,7 @@ export default function Genres() {
                 <Scrollbar targetRef={gridRef} />
             </main>
 
-            <AccessibilityModal open={a11yOpen} onClose={() => setA11yOpen(false)} />
+            <AccessibilityModal open={a11yOpen} onOpen={() => setA11yOpen(true)} onClose={() => setA11yOpen(false)} />
         </div>
     );
 }

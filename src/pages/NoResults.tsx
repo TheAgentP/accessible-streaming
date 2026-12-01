@@ -42,6 +42,7 @@ export default function NoResults({ query, summary, searchBar }: Props) {
                     type="button"
                     className="btn btn--light no-results__a11y"
                     aria-haspopup="dialog"
+                    aria-keyshortcuts="`"
                     onClick={() => setA11yOpen(true)}
                 >
                     ACCESSIBILITY
@@ -94,7 +95,7 @@ export default function NoResults({ query, summary, searchBar }: Props) {
                 </div>
             </main>
 
-            <AccessibilityModal open={a11yOpen} onClose={() => setA11yOpen(false)} />
+            <AccessibilityModal open={a11yOpen} onOpen={() => setA11yOpen(true)} onClose={() => setA11yOpen(false)} />
         </div>
     );
 }

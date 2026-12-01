@@ -147,6 +147,7 @@ export default function Discovery() {
                         type="button"
                         className="btn btn--light discovery__a11y"
                         aria-haspopup="dialog"
+                        aria-keyshortcuts="`"
                         onClick={() => setA11yOpen(true)}
                     >
                         ACCESSIBILITY
@@ -158,7 +159,7 @@ export default function Discovery() {
                 reading-aloud of the previous list stops. */}
             <MovieBrowser key={filterKey} movies={movies} />
 
-            <AccessibilityModal open={a11yOpen} onClose={() => setA11yOpen(false)} />
+            <AccessibilityModal open={a11yOpen} onOpen={() => setA11yOpen(true)} onClose={() => setA11yOpen(false)} />
         </div>
     );
 }

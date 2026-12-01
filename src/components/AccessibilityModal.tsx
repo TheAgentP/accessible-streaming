@@ -5,6 +5,7 @@ import { MinusIcon, PlusIcon } from "./Icons";
 import Scrollbar from "./Scrollbar";
 import AdjustSizeScreen, { type AdjustableSetting } from "./AdjustSizeScreen";
 import { useToast } from "./toast";
+import { isShortcutPress, openPopups } from "./shortcuts";
 import "./AccessibilityModal.css";
 
 /** Shown (green toast) once the settings are back to their defaults. */
@@ -15,6 +16,8 @@ const RESET_DONE = {
 
 type Props = {
     open: boolean;
+    /** Open it (the ` shortcut; the page's own button does this too). */
+    onOpen: () => void;
     onClose: () => void;
 };
 
@@ -22,7 +25,7 @@ type Props = {
 // Currently applied: FONT SIZE (page text + these labels), CONTRAST, BUTTON SIZE,
 // BRIGHTNESS and NARRATOR MODE. The rest are stored but not yet applied.
 // FONT SIZE and BUTTON SIZE are changed on the AdjustSizeScreen (ADJUST).
-export default function AccessibilityModal({ open, onClose }: Props) {
+export default function AccessibilityModal({ open, onOpen, onClose }: Props) {
     const dialogRef = useRef<HTMLDialogElement>(null);
     const bodyRef = useRef<HTMLDivElement>(null);
     const [confirmReset, setConfirmReset] = useState(false);
@@ -91,6 +94,30 @@ export default function AccessibilityModal({ open, onClose }: Props) {
         setAdjusting(null);
         onClose();
     };
+
+    /*
+     * ` (backtick) shortcut: opens this pop-up from anywhere on the page, and closes it
+     * again. Left alone while another pop-up (e.g. subtitle settings) is up.
+     * Focus goes back where it was on close, as with CLOSE.
+     */
+    const shortcut = useRef({ open, onOpen, handleClose });
+    useEffect(() => {
+        shortcut.current = { open, onOpen, handleClose };
+    });
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key !== "`" || !isShortcutPress(e)) return;
+            const dialog = dialogRef.current;
+            const others = openPopups().filter((d) => d !== dialog && !dialog?.contains(d));
+            if (others.length > 0) return;
+            e.preventDefault();
+            const { open, onOpen, handleClose } = shortcut.current;
+            if (open) handleClose();
+            else onOpen();
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, []);
 
     // Native <dialog> + showModal() gives us focus trapping, Esc-to-close
     // and an inert background for free.
