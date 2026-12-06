@@ -48,7 +48,8 @@
     padding: 0;
 }
 
-.a11y-modal__close:hover {
+.a11y-modal__close:hover,
+.a11y-modal__close:focus-visible {
     background: rgba(255, 255, 255, 0.85);
 }
 
@@ -180,7 +181,8 @@
     left: calc(100% - 20rem + 0.25rem);
 }
 
-.a11y-switch:hover .a11y-switch__knob {
+.a11y-switch:hover .a11y-switch__knob,
+.a11y-switch:focus-visible .a11y-switch__knob {
     background: var(--dark-2);
 }
 
@@ -191,7 +193,9 @@
 }
 
 .a11y-step:hover:not([aria-disabled="true"]),
-.a11y-toggle:hover {
+.a11y-toggle:hover,
+.a11y-step:focus-visible:not([aria-disabled="true"]),
+.a11y-toggle:focus-visible {
     background: var(--dark-2);
 }
 
@@ -203,14 +207,18 @@
  */
 .a11y-step:hover:not([aria-disabled="true"]),
 .a11y-toggle:hover:not(:disabled),
-.a11y-switch:hover .a11y-switch__knob {
+.a11y-switch:hover .a11y-switch__knob,
+.a11y-step:focus-visible:not([aria-disabled="true"]),
+.a11y-toggle:focus-visible:not(:disabled),
+.a11y-switch:focus-visible .a11y-switch__knob {
     box-shadow:
         0 0 0 0.25rem #fff,
         0 0 0 0.5rem var(--dark);
 }
 
 /* The switch's stroke goes on its knob (above), not around the whole track */
-.a11y-switch:hover:not(:disabled) {
+.a11y-switch:hover:not(:disabled),
+.a11y-switch:focus-visible:not(:disabled) {
     box-shadow: none;
 }
 
@@ -297,7 +305,8 @@
     color: var(--dark);
 }
 
-.a11y-confirm__btn--back:hover {
+.a11y-confirm__btn--back:hover,
+.a11y-confirm__btn--back:focus-visible {
     background: rgba(200, 212, 224, 0.95);
     box-shadow:
         0 0 0 0.25rem var(--dark),
@@ -309,7 +318,8 @@
     color: var(--light);
 }
 
-.a11y-confirm__btn--reset:hover {
+.a11y-confirm__btn--reset:hover,
+.a11y-confirm__btn--reset:focus-visible {
     background: var(--dark-2);
     box-shadow:
         0 0 0 0.25rem #fff,

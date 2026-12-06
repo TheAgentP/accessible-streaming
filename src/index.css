@@ -124,7 +124,8 @@ button {
     border: none;
 }
 
-.btn--light:hover {
+.btn--light:hover,
+.btn--light:focus-visible {
     background: rgba(255, 255, 255, 0.85);
 }
 
@@ -133,7 +134,8 @@ button {
     border: 0.25rem solid var(--dark);
 }
 
-.btn--outline:hover {
+.btn--outline:hover,
+.btn--outline:focus-visible {
     background: var(--light-2);
 }
 
@@ -153,7 +155,10 @@ button {
 
 .genres__header .btn--light:hover,
 .discovery__header .btn--light:hover,
-.no-results__header .btn--light:hover {
+.no-results__header .btn--light:hover,
+.genres__header .btn--light:focus-visible,
+.discovery__header .btn--light:focus-visible,
+.no-results__header .btn--light:focus-visible {
     background: var(--header-btn-hover);
 }
 .btn--back {
@@ -164,7 +169,8 @@ button {
     gap: 0.25em;
 }
 
-.btn--back:hover {
+.btn--back:hover,
+.btn--back:focus-visible {
     background: var(--dark-2);
 }
 
@@ -178,13 +184,18 @@ button {
  * HOVER STROKE: every button (and button-styled link) gets a two-tone ring on
  * hover: dark next to the button, white outside it. One of the two always
  * stands out, whether the button sits on a light or a dark background.
- * box-shadow doesn't change the layout and doesn't clash with the yellow
- * focus outline below.
+ * box-shadow doesn't change the layout.
+ *
+ * KEYBOARD FOCUS looks exactly like hover: every :hover rule in the app has
+ * a matching :focus-visible (keyboard / remote only, not mouse clicks), so a
+ * focused button gets the same colour change and ring as a pointed-at one.
  */
 /* :where() keeps the aria-disabled check from adding weight, so the
    page-specific hover strokes (which match this rule's weight) still win */
 button:hover:not(:disabled):not(:where([aria-disabled="true"])),
-.sidebar__btn:hover {
+.sidebar__btn:hover,
+button:focus-visible:not(:disabled):not(:where([aria-disabled="true"])),
+.sidebar__btn:focus-visible {
     box-shadow:
         0 0 0 0.25rem var(--dark),
         0 0 0 0.5rem #fff;
@@ -197,10 +208,15 @@ button:hover:not(:disabled):not(:where([aria-disabled="true"])),
     scrollbar-color: var(--light-2) transparent;
 }
 
-/* Visible keyboard focus everywhere */
+/* Visible keyboard focus everywhere: the same two-tone ring as the hover
+   stroke (no yellow outline), also for things without a hover style of
+   their own (search boxes, sliders, scrollable descriptions). Each button's
+   own :hover / :focus-visible rule refines it. */
 :focus-visible {
-    outline: 0.3rem solid #f5b700;
-    outline-offset: 0.2rem;
+    outline: none;
+    box-shadow:
+        0 0 0 0.25rem var(--dark),
+        0 0 0 0.5rem #fff;
 }
 
 .visually-hidden {

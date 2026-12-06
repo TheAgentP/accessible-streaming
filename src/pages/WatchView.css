@@ -99,7 +99,8 @@
     zoom: var(--button-scale, 1);
 }
 
-.watch-view__btn:hover {
+.watch-view__btn:hover,
+.watch-view__btn:focus-visible {
     background: var(--header-btn-hover);
 }
 

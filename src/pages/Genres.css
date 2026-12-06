@@ -108,7 +108,8 @@
 
 /* The tile is dark on a mid-blue background: white ring against the tile,
    dark ring against the background (same idea as the global button hover). */
-.genres__tile:hover {
+.genres__tile:hover,
+.genres__tile:focus-visible {
     background: rgba(7, 31, 53, 0.7); /* --dark at 70%: a little lighter on hover */
     box-shadow:
         0 0 0 0.25rem #fff,

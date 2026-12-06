@@ -105,7 +105,8 @@
     stroke-linecap: round;
 }
 
-.toast__close:hover {
+.toast__close:hover,
+.toast__close:focus-visible {
     background: #fff;
     color: var(--toast-bg);
 }

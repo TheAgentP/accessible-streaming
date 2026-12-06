@@ -56,7 +56,8 @@
     stroke-linecap: round;
 }
 
-.field-tip__close:hover {
+.field-tip__close:hover,
+.field-tip__close:focus-visible {
     background: #fff;
     color: var(--dark);
 }

@@ -25,7 +25,8 @@
 }
 
 /* :not(:disabled) matches the global button:hover:not(:disabled) rule's weight, so this wins */
-.scrollbar__arrow:hover:not(:disabled) {
+.scrollbar__arrow:hover:not(:disabled),
+.scrollbar__arrow:focus-visible:not(:disabled) {
     color: var(--light);
     /*
      * Hover stroke drawn just inside the arrow's own edges, so it always sits

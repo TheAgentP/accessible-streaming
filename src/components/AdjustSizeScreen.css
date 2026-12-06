@@ -105,7 +105,8 @@
     font-size: 3.6rem;
 }
 
-.adjust-screen__btn--light:hover {
+.adjust-screen__btn--light:hover,
+.adjust-screen__btn--light:focus-visible {
     background: var(--header-btn-hover);
 }
 
@@ -119,7 +120,8 @@
     font-size: 3.4rem;
 }
 
-.adjust-screen__btn--dark:hover:not([aria-disabled="true"]) {
+.adjust-screen__btn--dark:hover:not([aria-disabled="true"]),
+.adjust-screen__btn--dark:focus-visible:not([aria-disabled="true"]) {
     background: var(--dark-2);
 }
 
