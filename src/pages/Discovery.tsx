@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import AccessibilityModal from "../components/AccessibilityModal";
 import { useToast } from "../components/toast";
 import { CANT_OPEN_GENRE, useWatchMovie } from "../components/useWatchMovie";
+import { useHistoryState } from "../components/useHistoryState";
 import { ArrowDownIcon, ArrowLeftIcon, ArrowUpIcon, SpeakerIcon, StopIcon } from "../components/Icons";
 import { useSpeech } from "../accessibility/useSpeech";
 import { useAccessibility } from "../accessibility/settings";
@@ -169,13 +170,16 @@ function MovieBrowser({ movies }: { movies: Movie[] }) {
     const descRef = useRef<HTMLDivElement>(null);
     const tts = useSpeech();
     const watchMovie = useWatchMovie();
-    const [index, setIndex] = useState(0);
+    // Kept in the page's history entry, so BACK from the player returns to
+    // the same movie (each filter is its own entry, starting at its first)
+    const [savedIndex, setIndex] = useHistoryState("discoveryIndex", 0);
+    const index = Math.min(savedIndex, Math.max(0, movies.length - 1));
     const movie = movies[index];
 
     // Step through the list, wrapping around at either end (like the landing page).
     const step = (delta: number) => {
         tts.stop();
-        setIndex((i) => (i + delta + movies.length) % movies.length);
+        setIndex((index + delta + movies.length) % movies.length);
     };
 
     // New movie: start its description from the top.

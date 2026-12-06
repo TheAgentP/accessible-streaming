@@ -4,6 +4,7 @@ import Sidebar from "../components/Sidebar";
 import FieldTip from "../components/FieldTip";
 import { SEARCH_ERROR, useWatchMovie } from "../components/useWatchMovie";
 import { useToast } from "../components/toast";
+import { useHistoryState } from "../components/useHistoryState";
 import { isErrorSearch } from "../search";
 import { MicIcon, SpeakerIcon, StopIcon } from "../components/Icons";
 import { useSpeech } from "../accessibility/useSpeech";
@@ -20,25 +21,24 @@ export default function Landing() {
     const descRef = useRef<HTMLDivElement>(null);
     const tts = useSpeech();
 
-    // Which movie the featured card shows. NEXT / BACK step through MOVIES,
-    // wrapping around at either end.
-    const [movieIndex, setMovieIndex] = useState(0);
+    // Which movie the featured card shows (NEXT / BACK step through MOVIES,
+    // wrapping around at either end), and whether NEXT has been pressed: BACK
+    // stays hidden until then (there's nothing to go back to on the first
+    // movie shown). Kept in the page's history entry, so BACK from the player
+    // returns to the same movie.
+    const [browse, setBrowse] = useHistoryState("featured", { index: 0, hasGoneNext: false });
+    const movieIndex = Math.min(browse.index, MOVIES.length - 1);
+    const hasGoneNext = browse.hasGoneNext;
     const movie = MOVIES[movieIndex];
     const heading = movieHeading(movie);
 
-    const showMovie = (step: number) => {
+    const showMovie = (step: number, wentNext = hasGoneNext) => {
         tts.stop(); // don't keep reading the previous movie's description
-        setMovieIndex((i) => (i + step + MOVIES.length) % MOVIES.length);
+        setBrowse({ index: (movieIndex + step + MOVIES.length) % MOVIES.length, hasGoneNext: wentNext });
     };
-    // BACK stays hidden until the viewer has pressed NEXT at least once
-    // (there's nothing to go back to on the first movie shown).
-    const [hasGoneNext, setHasGoneNext] = useState(false);
 
     const handleBack = () => showMovie(-1);
-    const handleNext = () => {
-        setHasGoneNext(true);
-        showMovie(1);
-    };
+    const handleNext = () => showMovie(1, true);
 
     // New movie: start its description from the top.
     useEffect(() => {

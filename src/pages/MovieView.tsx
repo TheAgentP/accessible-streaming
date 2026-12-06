@@ -10,6 +10,7 @@ import { isErrorSearch, searchMovies } from "../search";
 import NoResults from "./NoResults";
 import { SEARCH_ERROR, useWatchMovie } from "../components/useWatchMovie";
 import { useToast } from "../components/toast";
+import { useHistoryState } from "../components/useHistoryState";
 import "./MovieView.css";
 
 /*
@@ -199,20 +200,20 @@ function ResultBrowser({ summary, results }: { summary: string; results: Movie[]
     const watchMovie = useWatchMovie();
     const descRef = useRef<HTMLDivElement>(null);
     const tts = useSpeech();
-    const [index, setIndex] = useState(0);
-    // PREVIOUS stays hidden until NEXT has been pressed once.
-    const [hasGoneNext, setHasGoneNext] = useState(false);
+    // Which result is shown, and whether NEXT has been pressed (PREVIOUS stays
+    // hidden until then). Kept in the page's history entry, so BACK from the
+    // player returns to the same movie.
+    const [browse, setBrowse] = useHistoryState("results", { index: 0, hasGoneNext: false });
+    const index = Math.min(browse.index, Math.max(0, results.length - 1));
+    const hasGoneNext = browse.hasGoneNext;
     const movie = results[index];
 
     // Step through the results, wrapping around at either end.
-    const step = (delta: number) => {
+    const step = (delta: number, wentNext = hasGoneNext) => {
         tts.stop();
-        setIndex((i) => (i + delta + results.length) % results.length);
+        setBrowse({ index: (index + delta + results.length) % results.length, hasGoneNext: wentNext });
     };
-    const handleNext = () => {
-        setHasGoneNext(true);
-        step(1);
-    };
+    const handleNext = () => step(1, true);
 
     useEffect(() => {
         descRef.current?.scrollTo({ top: 0 });
